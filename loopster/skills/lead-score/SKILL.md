@@ -4,7 +4,7 @@ description: Score and grade leads already in a Loopster table (A to D) in one s
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Lead score

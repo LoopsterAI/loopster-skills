@@ -4,7 +4,7 @@ description: Measure how fast companies are growing or shrinking by headcount, i
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Headcount growth

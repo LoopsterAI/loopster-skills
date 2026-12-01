@@ -4,7 +4,7 @@ description: Mark each person in a Loopster table as buyer, influencer or not a 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Buyer check

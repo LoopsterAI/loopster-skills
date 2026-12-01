@@ -4,7 +4,7 @@ description: Find the LinkedIn profile URL of people the user names, in one step
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # LinkedIn profile

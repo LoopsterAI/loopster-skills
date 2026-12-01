@@ -4,7 +4,7 @@ description: Add data to a list of companies or people (a CSV, a pasted list, a 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Enrich a list

@@ -4,7 +4,7 @@ description: Sort a list of accounts into tiers 1 to 4 against the user's ideal 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Account tiers

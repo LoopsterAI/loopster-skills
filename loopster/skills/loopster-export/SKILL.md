@@ -4,7 +4,7 @@ description: Download a Loopster table, or what one of its views shows, as a CSV
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.40"
+  version: "0.80.42"
 ---
 
 # Download a table
