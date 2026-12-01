@@ -4,7 +4,7 @@ description: Find accounts and people with a reason to buy now, and write the on
 license: MIT
 metadata:
   author: Loopster
-  version: "0.1.0"
+  version: "0.80.40"
 ---
 
 # Signal outbound

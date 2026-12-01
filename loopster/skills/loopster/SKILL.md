@@ -1,10 +1,10 @@
 ---
 name: loopster
-description: Start here for anything in Loopster, the go-to-market data and enrichment platform. Explains what the user can get done (prospect lists, verified contacts, buying signals, inbound routing, CRM clean-up, outbound launches), picks the right Loopster play for the request, and holds the rules every Loopster skill follows, including Functions first for any job that will run again. Use when the user mentions Loopster, asks "what can Loopster do", wants leads, contacts, enrichment, signals or outbound and no other Loopster skill clearly fits, wants a job they will run again, or before a first Loopster task in a session.
+description: Start here for anything in Loopster, the go-to-market data and enrichment platform. Explains what the user can get done (prospect lists, verified contacts, buying signals, inbound routing, CRM clean-up, outbound launches), picks the right Loopster play for the request, and holds the rules every Loopster skill follows, including Functions first for any job that will run again. Use when the user mentions Loopster, asks "what can Loopster do", wants leads, contacts, enrichment, signals or outbound, or wants a job they will run again, and no other Loopster skill clearly fits.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.1.0"
+  version: "0.80.40"
 ---
 
 # Loopster: start here
@@ -13,12 +13,12 @@ Loopster finds companies and people, enriches them from its own data and dozens 
 
 ## Before anything else
 
-1. **Connected?** If Loopster tools are missing or answer 401/403, follow the `loopster-setup` skill.
+1. **Connected?** If Loopster tools are missing or answer 401/403, or a `loopster whoami` on the command line exits 3, follow the `loopster-setup` skill. Which surface to use for a job (the Loopster tools in the chat, or the `loopster` command line): `references/chat-or-command-line.md`.
 2. **House rules:** read `references/house-rules.md` once per session. In short:
    - read what the workspace already has (tables, contexts, connections, Functions, wallet)
    - **Functions first** (house rules, section 7): any job that will run again goes in a Function, even one step. Reuse one first (the "Functions" section of `loopster-context.md`, then `list_functions`). If none fits, use `function-builder`: build and test the steps as table columns first, then `create_function` with `fromTable`, and record the id. Build a Function directly only from a recipe the pack ships, such as Find work email or Why now. A table is only for rows the user wants in Loopster, more than about 25 results to keep, a push to a CRM, sequencer or Slack, a schedule or webhook, or a step a Function can't take. It calls the Function with one `run-function` column. Never copy a Function's steps into columns. One action, once: `run_capability`.
    - cheapest rung first: free Loopster Data, then the user's accounts, then paid data, then AI, and AI web research ("Loopgent", "Find LinkedIn profile URL", any "(Web Search)" model) last, only for what's left. Asked to research something on company websites (pricing pages, about pages)? Offer website text (`predict-leads-website-subpages`) plus an AI column without web search first, even when the user named the web agent (house rules, section 3b), and measure 3 rows before quoting the rest
-   - price, ask, cap, then run. `run_function` takes no `maxCostUsd`, so control a Function's spend with the 1, 10, then 100 steps: compare each batch's real cost with its quote (`get_wallet` `consumedUsd` before and after), and stop and ask if a batch costs over 1.5 times its share
+   - price, ask, cap, then run. `run_function` takes no `maxCostUsd` (and `loopster functions run --max-cost` only checks the estimate before the start), so control a Function's spend with the 1, 10, then 100 steps on both surfaces: compare each batch's real cost with its quote (`get_wallet` `consumedUsd`, or `loopster wallet` `balance.consumedUsd`, before and after), and stop and ask if a batch costs over 1.5 times its share
    - a big spend (over $25 or the "Ask above" amount in `loopster-context.md`, over 10% of the wallet, AI web research on more than 25 rows, or a schedule or Auto-run table expected to cost over $25 a month, counting the Functions its `run-function` columns call) always gets its own yes, in every permission mode
    - one record, then ten, then all
    - an explicit yes before anything leaves Loopster
@@ -43,7 +43,7 @@ Talk about outcomes the user cares about, in their words. Pick three that fit wh
 
 | The user wants | Skill |
 |---|---|
-| To connect Loopster or fix the connection | `loopster-setup` |
+| To connect Loopster, sign the `loopster` command line in, or fix either | `loopster-setup` |
 | To set up their ICP, offer, proof, voice and do-not-contact list | `gtm-context` |
 | A list of target companies or people | `prospect-list` |
 | Emails or phone numbers for people they already have | `contact-finder` |
@@ -57,6 +57,11 @@ Talk about outcomes the user cares about, in their words. Pick three that fit wh
 | Inbound leads enriched, scored and routed automatically | `inbound-router` |
 | A cleaner, fuller CRM, or closed-lost deals to revive | `crm-manager` |
 | To send a finished list into a sequencer campaign | `outbound-launch` |
+| To load a file from disk into a Loopster table | `loopster-import` |
+| To run or re-run columns a table already has, priced first and capped | `loopster-run` |
+| To download a table, or one of its views, as a file | `loopster-export` |
+| To follow a run, read its results or stop it | `loopster-runs-watch` |
+| To understand an error from a Loopster tool, or a `loopster` command that exited non-zero | `loopster-errors` |
 
 Plays chain. A typical run goes `prospect-list` or `signal-outbound`, then `contact-finder`, then `outbound-launch`. Say which step comes next when one finishes.
 

@@ -4,7 +4,7 @@ description: Write a short, sourced research brief on a few companies in one ste
 license: MIT
 metadata:
   author: Loopster
-  version: "0.3.0"
+  version: "0.80.40"
 ---
 
 # Company brief

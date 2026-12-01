@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: next CLI release).
+
+- **New skills:** `loopster-import` (a file from disk into a table, free), `loopster-run` (a table's columns priced, then run on a yes under a cost cap), `loopster-export` (a table or a view to a CSV or JSONL file), `loopster-runs-watch` (follow, read or stop a run) and `loopster-errors` (what an error or an exit code 0 to 7 means, and what to do next). Each works with the Loopster tools or the command line.
+- **`loopster-setup`:** also signs the `loopster` command line in, with a browser, a short code on a machine without one, or an API key. The command line's own `loopster-sign-in` skill moved into it. This plugin has no `loopster-sign-in` skill: signing the command line in is part of `loopster-setup`. Remove any Loopster skills copied by hand, so each skill loads once.
+- **`loopster`:** points to the five new skills, and no longer claims a step before every first task.
+- **Shared texts:** new `chat-or-command-line.md` (which surface you have, how to get the command line, which one to pick, where the two differ). House rules for both surfaces: new sections 1b, 4d (spending on the command line) and 6b (what asks first); every section keeps its number. On both surfaces, a write into a table with Auto-run on is priced and asked first, turning Auto-run on asks first, and a Function's list still runs 100 inputs at a time. The tools map gives each tool's `loopster` command.
+- **Build:** refuses a removed skill's name in skill text, an install line other than the published ones, a citation of a house-rules section that does not exist, a command-line job skill that does not point to the house rules, and a published file naming a path only the source repo has. The single-skill list in the README is written by the build.
+- Evals: routing rows for the new skills (in another language and in mixed wording too) and one behaviour eval per new skill; the routing runner takes `--ids` and `--list`; every run uses its own home folder and a test workspace's key.
+
 ## 0.3.0
 
 20 single-step skills next to the 15 plays (35 in all).

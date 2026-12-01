@@ -19,7 +19,7 @@ Then run `/mcp`, choose the Loopster server, and sign in in the browser.
 claude mcp add --transport http loopster https://app.loopster.ai/api/mcp
 ```
 
-Then run `/mcp` to sign in. To use a key instead, add `--header "Authorization: Bearer $LOOPSTER_API_KEY"` to the same command, with the key in an environment variable.
+Then run `/mcp` to sign in. To use a key instead, the user adds an `Authorization: Bearer` header holding their key to that same command and runs it in their own terminal, not through you: a command that carries the key, or reads it from a variable, leaves it in the process list, the shell history and a plain-text config. Never run it for them, and never ask for the key in the chat.
 
 ## Codex
 

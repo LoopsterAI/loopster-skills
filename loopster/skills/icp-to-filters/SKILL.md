@@ -4,7 +4,7 @@ description: Turn an ideal customer profile written in plain words into Loopster
 license: MIT
 metadata:
   author: Loopster
-  version: "0.3.0"
+  version: "0.80.40"
 ---
 
 # ICP to filters

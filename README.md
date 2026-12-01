@@ -1,6 +1,6 @@
 # Loopster skills
 
-Run real go-to-market plays with Loopster from your AI agent: Claude Code, Claude.ai, Codex, Cursor or any MCP client.
+Run real go-to-market plays with Loopster from your AI agent: Claude Code, Claude.ai, Codex, Cursor or any MCP client, through the Loopster tools in the chat or the `loopster` command line in a shell.
 
 Example session (illustrative numbers):
 
@@ -23,7 +23,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Skill | What it gets done |
 |---|---|
 | `loopster` | Start here: what Loopster can do, which play fits, and the rules every play follows |
-| `loopster-setup` | Connect Loopster to your AI tool and get a first free result |
+| `loopster-setup` | Connect Loopster to your AI tool, sign the `loopster` command line in, and get a first free result |
 | `gtm-context` | Your ICP, offer, proof, voice, do-not-contact list and destinations, saved once and read by every play |
 | `prospect-list` | Companies and decision-makers that fit your ICP, without the customers you already have |
 | `contact-finder` | Work emails and phones, free sources first, paid only for the misses |
@@ -40,7 +40,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 ### Single-step skills
 
-The plays above run a whole job. These do one step, for when that step is all you need. Each names the play to use for the whole job.
+The plays above run a whole job. These do one step, for when that step is all you need. The first twenty each name the play to use for the whole job; the last five load, run, download and follow a table's work and read errors, with the Loopster tools or the `loopster` command line.
 
 | Skill | One step |
 |---|---|
@@ -64,6 +64,11 @@ The plays above run a whole job. These do one step, for when that step is all yo
 | `account-question` | One yes/no question answered for every company |
 | `dedupe-plan` | Duplicates found and a merge plan; nothing deleted |
 | `record-audit` | Company records checked against fresh data; changes only on your yes |
+| `loopster-import` | A CSV, NDJSON or JSONL file from disk loaded into a new or existing table, free |
+| `loopster-run` | A table's columns run: priced first, started only on your yes and under a cost cap |
+| `loopster-export` | A table, or what one of its views shows, downloaded as a CSV or JSONL file |
+| `loopster-runs-watch` | A run followed to its end, its results read, or the run stopped |
+| `loopster-errors` | What a Loopster error or a command-line exit code means, and what to do next |
 
 ## How the plays behave
 
@@ -73,6 +78,7 @@ The plays above run a whole job. These do one step, for when that step is all yo
 - **Nothing leaves Loopster without a yes:** CRM writes, sequencer pushes, Slack posts, schedules and public share links each ask first.
 - **Live tables stay safe:** a change to a table that's already running is tried on a few rows in its sandbox first.
 - **Your workspace, your Functions:** reusable Functions are built in your workspace, where you can open and edit them.
+- **Chat or command line, same rules:** every skill works through the Loopster tools in the chat or the `loopster` command line, and the price, the yes and the cap hold on both. A job stays on the surface it started on.
 
 ## Install
 
@@ -103,15 +109,50 @@ Install **loopster** from **Plugins**, then run `codex mcp login loopster`.
 
 **Any other agent:** connect `https://app.loopster.ai/api/mcp` as a remote MCP server, then copy the folders inside `loopster/skills/` into the folder your agent reads skills from (many read `.agents/skills/`). If it can read only one instructions file, use `dist/AGENTS.md` for Loopster work: it holds the rules and every skill, so it is large.
 
-Single skills: each skill is also a zip in `dist/`, for tools that take one skill at a time (on Claude.ai, **Customize → Skills**, with code execution on). The plays call each other by name, so add `loopster`, `loopster-setup` and `gtm-context` first.
+**The `loopster` command line** (a shell, scripts, CI, files on disk, or no Loopster tools connected). It is the npm package `@lpstr/cli` (Node.js 20 or later), published as a preview:
+
+```
+npm install -g @lpstr/cli@next
+loopster --version
+```
+
+Then say "sign the loopster CLI in": the `loopster-setup` skill signs it in with a browser, a short code on a machine without one, or an API key. The skills come from the plugin installed above. The npm package carries skills in its `skills/` folder too. They are the same skills as the plugin's, from the same folder: use the plugin or that copy, never both. The standalone binaries (linux-x64, linux-arm64, darwin-x64, darwin-arm64, win-x64.exe) carry no skills: their users get the skills from this plugin, the zips in `dist/`, or the npm package.
+
+**Copies made by hand:** if you copied Loopster skills into `~/.claude/skills`, a project's `.claude/skills`, `.cursor/skills` or `.agents/skills`, or uploaded them on Claude.ai, remove those copies when you install the plugin, so each skill loads once. This plugin has no `loopster-sign-in` skill: signing the command line in is part of `loopster-setup`.
+
+Single skills: each skill is also a zip in `dist/`, for tools that take one skill at a time (on Claude.ai, **Customize → Skills**, with code execution on). The skills call each other by name: add `loopster` first (it picks the skill for each job), then the ones other skills name, then the skill you want:
+<!-- skills other skills name: written by tools/build.py -->
+`champion-tracker`, `contact-finder`, `fewer-requests`, `function-builder`, `gtm-context`, `loopster-errors`, `loopster-export`, `loopster-import`, `loopster-run`, `loopster-runs-watch`, `loopster-setup`, `prospect-list` and `signal-outbound`
+<!-- end of list -->
 
 ## First run
 
-Start a new chat and say "Set up Loopster". The `loopster-setup` skill checks the connection and gets a first free result. Then say "Set up my GTM context" (about five minutes), and ask for what you need, for example "Build a list of VPs of Sales at US fintechs".
+Start a new chat and say "Set up Loopster" (or "sign the loopster CLI in" for the command line). The `loopster-setup` skill checks the connection and gets a first free result. Then say "Set up my GTM context" (about five minutes), and ask for what you need, for example "Build a list of VPs of Sales at US fintechs".
+
+## Updates
+
+A Loopster release that changes this plugin publishes it here under that release's number; a release that does not change it publishes nothing, so the version stays at the last release that did. The number is written in when the plugin is published: nobody bumps it by hand.
+
+Claude Code does not update plugins from third-party marketplaces on its own by default: turn on auto-update for the `loopster-skills` marketplace (in `/plugin`, under **Marketplaces**), or run `claude plugin update loopster@loopster-skills` to get a new version.
 
 ## Help
 
 - Loopster Help Center: https://help.loopster.ai
 - Problems or ideas: ask your agent to send feedback to Loopster, or contact support from the Help Center.
+
+## For maintainers
+
+Every Loopster skill lives in one shared folder, `loopster/skills/`. The plugin for Claude Code, Codex and Cursor, the zips and `AGENTS.md` in `dist/`, and the skills of the `loopster` command line's npm package are all built from it, so no skill text is kept by hand anywhere else. The texts every skill carries live once in `shared/` (and `shared/steps/`): the build copies them into each skill's `references/` and writes `dist/`.
+
+- Never edit a generated copy (a shared file inside a skill's `references/`, or anything in `dist/`). Edit the source, then rebuild from this folder:
+
+  ```
+  LOOPSTER_FORBIDDEN=<any-word> python3 -I tools/build.py
+  LOOPSTER_FORBIDDEN=<any-word> python3 -I tools/build.py --check
+  ```
+
+  The build refuses to run without a list of names the pack must never carry; any word stands in for it, so anyone can rebuild. The plugin owner keeps the real list. The name check of the pipeline that publishes this repo runs it on every merge request.
+- The plugin owner keeps the plays, the single-step skills and the shared texts. The command-line owner keeps what the skills say about `loopster` commands, flags and exit codes.
+- `shared/house-rules.md` keeps its section numbers: the skills cite them ("house rules, section 4c"), and the build refuses a citation of a section that does not exist.
 
 MIT licensed.

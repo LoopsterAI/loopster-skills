@@ -10,7 +10,7 @@
     {
       "name": "loopster",
       "source": "./loopster",
-      "description": "Run real go-to-market plays with Loopster from your AI agent: build lists, find contacts, route inbound, clean your CRM and launch outbound."
+      "description": "Run real go-to-market plays with Loopster from your AI agent, through the Loopster tools or the loopster command line: build lists, find contacts, route inbound, clean your CRM, launch outbound, and load, run and export tables."
     }
   ]
 }

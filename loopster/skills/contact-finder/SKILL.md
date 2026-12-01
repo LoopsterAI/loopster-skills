@@ -4,7 +4,7 @@ description: Find work emails, mobile numbers and personal emails for people you
 license: MIT
 metadata:
   author: Loopster
-  version: "0.1.0"
+  version: "0.80.40"
 ---
 
 # Contact finder

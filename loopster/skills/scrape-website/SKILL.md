@@ -4,7 +4,7 @@ description: Pull the content of web pages into a Loopster table in one step, wi
 license: MIT
 metadata:
   author: Loopster
-  version: "0.3.0"
+  version: "0.80.40"
 ---
 
 # Scrape website

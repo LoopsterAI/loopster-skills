@@ -4,7 +4,7 @@ description: Build a qualified prospect list from plain English or the saved ICP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.1.0"
+  version: "0.80.40"
 ---
 
 # Prospect list

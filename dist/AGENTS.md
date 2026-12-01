@@ -1,8 +1,108 @@
 # Loopster skills for any AI agent
 
-Connect the Loopster MCP server (https://app.loopster.ai/api/mcp), then follow the skill that matches the job.
+Connect the Loopster MCP server (https://app.loopster.ai/api/mcp), or install the `loopster` command line
+(references/chat-or-command-line.md says how, and which one to use), then follow the skill that matches the job.
 Wherever a skill says `references/<file>.md`, that file is in this document: the shared files at the top,
 and each skill's own files right after its section. It is large: load it for Loopster work only.
+
+<!-- references/chat-or-command-line.md -->
+# Chat tools or command line
+
+Loopster has two surfaces that reach the same API: the Loopster tools in the chat (the MCP server, `https://app.loopster.ai/api/mcp`) and the `loopster` command line in a shell. Every Loopster skill works through either one. This file says which surface you have, which one to pick, and where the two differ. `references/tools-map.md` gives the command for each tool, and `references/house-rules.md` holds the rules for both.
+
+## 1. Which surface do you have?
+
+Check with a call that reaches the API, never by reading a setting or a variable:
+
+- **Chat tools:** a Loopster tool answers (`get_wallet`, the first step of the `loopster-setup` skill). It gives the balance, the plan and the spend limit, and names no workspace.
+- **Command line:** `loopster whoami` exits 0. It names the workspace, the role and whether this sign-in can spend (`canSpend`). `loopster auth status` sends no key to the API and says "signed in" for any saved or environment key, even a revoked one, so it never counts as signed in.
+- **Neither, or a refusal:** a missing Loopster tool, a 401 or 403 from one, or exit 3 from a command all go to the `loopster-setup` skill.
+
+How each one signs in:
+
+- Chat tools: the AI tool's own sign-in (`/mcp` and a browser), or an API key the user saved in the tool's secret settings.
+- Command line, first match wins: the `--token` flag (never use it: a key on the command line shows in the process list and the shell history), then a key in the environment variable LOOPSTER_API_KEY (read, never saved), then the profile saved by `loopster login` (`--profile <name>` or LOOPSTER_PROFILE picks another one).
+- When the chat tools were set up with LOOPSTER_API_KEY, the command line may use that same key, and it wins over a saved profile without saying so.
+- On both surfaces: never print, echo or log a key, never write one into a file you create, and never ask the user to paste one into the chat. The user puts it in the tool's secret settings or the environment; whether it works is what `loopster whoami` or a Loopster tool answers, never a test of the variable itself (an agent started from an app may not see the user's shell variables).
+
+**Which workspace.** Never say that the two surfaces are in the same workspace: `get_wallet` names none, so they cannot be compared. Tell the user the workspace `loopster whoami` names, and when it matters (before a run, a spend or a write) ask which workspace they mean. Read `whoami` before you offer a run or a spend: anyone in the workspace can approve a sign-in, and it can do only what that person's role allows (a Viewer or a Member reads; an Editor builds and runs).
+
+**Which address.** Both default to app.loopster.ai (the command line to `https://app.loopster.ai/api`), but LOOPSTER_API_URL or `--api-url` points the command line elsewhere, so the default is not a fact.
+
+- A saved sign-in is pinned to the address it was saved for: LOOPSTER_API_URL alone is refused with exit 2 (`api_url_not_pinned`), and only `--api-url` moves it for one run.
+- A key in LOOPSTER_API_KEY is not pinned: it goes wherever LOOPSTER_API_URL points, so a staging or old address left in a shell receives the key. Before the first command that uses LOOPSTER_API_KEY, run `loopster auth status` (it sends no key and names the API a command would go to) and check that it is the host the user means.
+- When a command prints `loopster: using the API at <host>, not production.` on stderr, stop: tell the user that this sign-in and its data are not the production workspace, and ask before you go on.
+
+## 2. Getting the command line
+
+The command line is the npm package `@lpstr/cli` (Node.js 20 or later), published as a preview under the `next` tag:
+
+```sh
+npm install -g @lpstr/cli@next
+loopster --version
+```
+
+On a machine without Node, a release of the command line on GitHub may carry a standalone binary (its release notes say "Standalone binaries"). Check its sha256 against the release's SHA256SUMS before running it. A binary does not update through npm: download the newer release's file.
+
+- Before the first command, run `loopster --version`, so you know which build you have.
+- When a command or a flag a skill shows is refused with exit 2, read what this build takes: `loopster schema`, or a command group's help as JSON, such as `loopster rows --help --json`. The installed build may be older than the skill. Offer the user the install line above to update. `loopster update` runs npm itself and asks first (a script needs `--yes`, else exit 7): run it only after the user's yes. No skill states a lowest version.
+- The command line cannot sign in or save credentials where the home folder is read-only (a Claude Code or Codex sandbox, a CI container) or app.loopster.ai cannot be reached (exit 5): say so in those words, then use the chat tools, or ask the user to set LOOPSTER_API_KEY in the environment, which is read and never saved. Never look for another place to keep a key.
+
+## 3. Pick one surface, and keep it
+
+1. **The default** is the Loopster tools in the chat, when they are connected. Use the command line when you have a shell and `loopster whoami` exits 0, and then for files on disk (an import, an export to a file), for scripts and CI, or when no Loopster tools are connected.
+2. **Keep the surface you picked for the whole job.**
+3. **Fallback.** The other surface is the fallback, and only these trigger it: the Loopster tools are missing (go to the command line if `loopster whoami` answers), or the command line cannot reach app.loopster.ai (exit 5) or cannot save a sign-in on first use (go to the chat tools). Switch between jobs, never in the middle of a write (item 7).
+4. **Chat only, no shell.** Stay on the chat tools for every job they can do. For a file on disk you cannot upload, ask the user to import it in the Loopster app, or to run `loopster import <table> <file> --wait` themselves (house rules, section 10b). Some steps need code execution on either surface (a local script that reads every row, such as a CRM audit or the grouping of duplicates): without a shell or a code tool, hand that step to the user, or stop and say why.
+5. **Never say a job exists only in the chat tools.** The command line also has search, Functions, capabilities, schedules, signals, webhooks, table sandboxes, the wallet and the spend limit. `references/tools-map.md` marks the few tools that have no command, and the commands that have no tool.
+6. **The five ways stay in their order.** `references/choosing-the-surface.md` (search, Function, capability, table, automation) decides how a job is done. The command line is a second route to the same ways, not a sixth way.
+7. **One surface per piece of work.** Nothing confirms that a run or a table made through one surface can be followed or cancelled through the other, that the workspace picked in the AI tool's sign-in is the command line's, or that the chat tools' `idempotencyKey` and the command line's `--idempotency-key` share one key space. So follow and cancel a run, and retry a write with its key, on the surface that sent it. A switch happens between jobs, or after a read-only check (`get_run`, `loopster runs get <run>`) showed what started; never as the retry of a write whose outcome is unknown. Each run of a command makes a new key, so a retry on the other surface can start the work twice.
+
+## 4. Each job, on each surface
+
+| Job | Chat tools | Command line |
+|---|---|---|
+| Check the sign-in | `get_wallet` | `loopster whoami` (the `loopster-setup` skill signs in) |
+| Load a file | `create_upload_link`, `PUT` the file within two hours, `import_file`, poll `get_job`; or `insert_rows` | `loopster tables create <title> --no-autoplay`, then `loopster import <table> <file> --wait` or `loopster rows insert <table> --input <file>` (the `loopster-import` skill) |
+| Price and run columns | `estimate_trigger_cost`, then `trigger_rows` | `loopster run <table> --dry-run`, then `loopster run <table> --max-cost <USD> --wait` (the `loopster-run` skill) |
+| Download a table | `export_table`, poll `get_export`, download `resultUrl` following its redirect; page `list_rows` when you cannot download | `loopster export <table> --format csv --out <file>` (the `loopster-export` skill) |
+| Follow a run | poll `get_run` until `status` is not `running`; `list_run_items` (100 a page, follow `nextCursor`); `get_status`; `get_function_run`; stop with `cancel_run` or `stop_run` | `loopster runs get <run>`, `loopster runs watch <run>`, `loopster runs items <run>`, `loopster tables status <table>`, `loopster functions get-run <function> <run>`; stop with `loopster runs cancel <run>` or `loopster tables stop <table>` (the `loopster-runs-watch` skill) |
+| Read an error | the answer's `code`, then its HTTP status | `error.code` on stderr, then the exit code (the `loopster-errors` skill) |
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
+## 5. Where the two differ (besides spending)
+
+Spending differences are in house rules, section 4d. Everything else that differs:
+
+**Loading rows.**
+- `loopster rows insert <table> --input <file>` (CSV or NDJSON): up to 25,000 rows and 4 MB it is one insert with an idempotency key, safe to retry. A larger file goes through an import by itself (never split into several inserts): it starts no Auto-run work and has no idempotency key.
+- `loopster import <table> <file>`: a .csv, .ndjson or .jsonl file up to 50 MB, free, starts no enrichment, 20 imports an hour. Columns are matched by name, and a key that matches no column gets a new column every time: the command has no mapping and no skip. For a CSV with a title above its column names, `--header-row <n>` (1 to 10) names the row the names are on.
+- Chat tools: `insert_rows` takes up to 25,000 rows a call; send batches of 10,000 or fewer, and above about 10,000 rows use `create_upload_link` and `import_file` (house rules, section 10b). `import_file` takes a `mapping` (each key to a column, or skip) or `createColumnsFromKeys: false`. To map or skip columns in an import, use the chat tools.
+- An insert (either surface) creates columns for unknown keys only when the table's create-columns-from-keys setting is on (off by default). On the command line that is `loopster tables update <table> --data '{"createColumnsFromKeys":false}'` (or `true`).
+
+**Retrying.**
+- A keyed write that timed out or exited 5 may have been applied: run it again with the printed key, `--idempotency-key <key>`. After a failure or a timeout the key is in the error on stderr, `error.details.idempotencyKey`; `data.idempotencyKey` on stdout is printed only when the write succeeded. The command line's own retries reuse the key; a new run of the command makes a new one. The exception: the answer said `nothing_started`, or a row write said `nothingStored`, so nothing was stored or started.
+- `loopster import` has no idempotency key: running it again imports the file again. After a timeout or exit 5 never run it again: check the job with `loopster api GET /v1/jobs/<jobId>` (the `loopster-import` skill has the details).
+- `loopster export` has no idempotency key either, and a second run counts against the 20 exports an hour. After exit 5, check the export with `loopster api GET /v1/exports/<exportId>` when an id was printed; ask the user before starting another when none was.
+- Both are reads (GET). `loopster api` sends a read, or a write that has no command of its own with the yes that kind of write needs; never a run or any spend (house rules, section 6b).
+
+**Waiting.**
+- `--wait` alone waits up to 2 hours; `--wait <seconds>` takes 1 to 7200. A wait that runs out exits 5 with the code `wait_timeout` and the id to check: the work goes on. Watch it again; never start it again.
+- `loopster runs watch <run>` reads the run every 3 seconds, prints one JSON line `{"event":"progress",...}` each time something changes, then the final run: read the last line.
+- The chat tools poll `get_run`. On both, read each result's output, not only its status: an item can be complete with an output that says nothing was found. Say "not found", not "failed".
+
+**Pages.** `loopster rows list <table>` reads at most 500 rows a page (`--all` follows every page). `loopster runs items <run> --limit 100` reads at most 100 a page, as `list_run_items` does; the next page is `--cursor <data.nextCursor>`.
+
+**Downloading.** `loopster export` is free, takes `--format csv` or `jsonl` (each line carries `_row_id`) and `--view <id>` for what one view shows. With `--out <file>` it writes `<file>.part` and moves it into place once complete, and never overwrites an existing file unless `--force`: ask the user before you add it. Without `--out`, add `--wait` to get a link in `data.resultUrl`, valid for an hour. The chat tools give `resultUrl` the same way through `get_export`. 20 exports an hour on both.
+
+**Answers.** On the command line, stdout is JSON when it is not a terminal (or with `--json`): `{"data":...}` for an ordinary command, and `{"workspace":{"id"},"data":...}` only for a command that reports one. `loopster schema` and `--help --json` print the schema document bare, `--version` prints the bare version, and `loopster runs watch` prints progress lines before the final `{"data":...}`. An error is one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code says what kind (the `loopster-errors` skill).
+
+**Paid checks.** Email checks and professional-network steps run as a table column with `execution_mode: "managed"` unless the user's own account or a saved default exists. On the command line that is `loopster columns add <table> --template <id> --data <json>` with `execution_mode` in it, or `loopster capabilities run <template> --connection <id>` on the user's own account. Ask the user before saving a default account (house rules, section 6).
+
+**Counting requests.** The `fewer-requests` skill counts tool calls, and one tool call is one request. One command can make many requests (`runs watch`, `--all`, a file sent in chunks of 1,000), and the per-plan request limits are not known for command-line commands. On a job done only on the command line, the count in the final report is the number of `loopster` commands you ran.
+
+**The context file.** `loopster-context.md` may not exist on either surface: read it if it exists, and a missing one is not an error.
 
 <!-- references/choosing-the-surface.md -->
 # Choosing the Loopster surface
@@ -85,14 +185,18 @@ The `run-function` column:
 <!-- references/house-rules.md -->
 # Loopster house rules
 
-Every Loopster skill follows these rules. Read this file once per session, before the first action that writes, spends or sends.
+Every Loopster skill follows these rules, whichever surface it works through: the Loopster tools in the chat, or the `loopster` command line. Read this file once per session, before the first action that writes, spends or sends. The rules name the Loopster tools; on the command line, use the command `references/tools-map.md` gives for each tool. Where the command line behaves differently, sections 4d and 6b say so.
 
 ## 1. Work in the open
 
 - Before each step, tell the user in one sentence what it does and why. After it, tell them the result. Use plain words.
 - Show results as a short table, counts and a one-line takeaway. Never paste raw JSON unless asked.
 - Call things by the names the user sees in Loopster (table titles, column headers, Function titles), not by ids.
-- When a job took more than a few Loopster tool calls, say how many in the final report (the `fewer-requests` skill keeps the count low).
+- When a job took more than a few Loopster tool calls, say how many in the final report (the `fewer-requests` skill keeps the count low). On a job done only on the command line, count the `loopster` commands you ran.
+
+## 1b. Chat tools or command line
+
+Which surface you have, which one to pick for a job and keep, and where the two differ: `references/chat-or-command-line.md`. In short: the Loopster tools in the chat by default when they are connected; the command line for files on disk, scripts and CI, or when no tools are connected, checked with `loopster whoami` first. Never say a job exists only on one surface without checking `references/tools-map.md`.
 
 ## 2. Read before you buy
 
@@ -167,11 +271,12 @@ Never start paid work without a price and a yes.
    - A capability: the `cost` in `list_capabilities` × the number of inputs.
    - A Function: `costEstimate.maxUsdPerRun` × the number of inputs. That is only a floor when the Function has usage-priced steps (`unpricedSteps`, such as AI steps): add their cost measured on 10 inputs, or 4 × their estimate until you have measured.
    - A `run-function` column (a table column that calls a Function): quote it from its Function, `costEstimate.maxUsdPerRun` (from `get_function`) × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check.
+   - A write into a table with Auto-run on starts paid work on the rows it touches: `insert_rows`, `update_cells`, `update_row`, `create_table` from a search (it starts with Auto-run on), and rows posted to the table's webhook address, the test lead of section 6b included. Whether `create_column` on a table that holds rows starts work on them is not known: treat it as a spend. Check Auto-run first (`get_table`). Price what the write will start with `estimate_trigger_cost` (for new rows, its price per row × the rows you will add) and get a yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`). The same on the command line, for `loopster rows insert`, `loopster rows update`, `loopster cells update`, `loopster columns add`, `loopster tables create` from a search and `loopster signals send-to-table` (section 4d).
 2. **Ask.** Show the number of records, the ceiling, and what it buys. End the message with the pricing sentence below. If it's a big spend, use the wording in section 4c.
 3. **Cap.** Send `maxCostUsd` set to the agreed amount on `trigger_rows` and `run_capability`, plus an `idempotencyKey`. On `trigger_rows`, always name the `rowIds` and `columnIds` you priced: with no `rowIds` it runs every row, and with no `columnIds` every column that runs automatically. Then compare `triggeredCount` with the rows you sent (ids under `notInTable` did not start).
    - **Unpriced columns:** `trigger_rows` refuses a run that includes a column with no up-front price (for example `score-prospect`) unless you also send `allowUnpriced: true`. With that flag, those columns are **not** checked against the cap. `estimate_trigger_cost` lists them as unpriced.
    - **AI columns** are priced, but only with a pre-run estimate (`basis: "pre_run_estimate"`), and `maxCostUsd` checks only that estimate. The real cost can come in above it, so until you have measured 10 rows, quote 4 times the estimate.
-   - **Functions and `run-function` columns:** `run_function` takes no `maxCostUsd`. Quote a `run-function` column from its Function (step 1). A table can call any published Function, open to agents or not.
+   - **Functions and `run-function` columns:** `run_function` takes no `maxCostUsd`, and the command line's `loopster functions run --max-cost` only checks the estimate before the start (section 4d). Quote a `run-function` column from its Function (step 1). A table can call any published Function, open to agents or not.
    - For all of these, the protection is the one-ten-all ladder (section 5) plus reading the real cost after each step (`get_wallet` `consumedUsd` before and after). Say so when you ask.
    - **Choosing an AI model:** the default template is `ai`; a smaller one is `ai-openai-gpt-5.4-mini`. A smaller model costs less a line and writes plainer text, so for first lines run 10 rows on each and let the user pick. Read each model's `cost` with `get_column_template`.
    - Always run a few rows, read the real cost, then quote the rest.
@@ -227,13 +332,45 @@ Before a big spend, **stop and ask in the chat**, every time, in this shape:
 - **Permission modes don't change this.** Bypass, auto-accept, "don't ask" and similar modes only skip tool-approval prompts. They are not permission to spend the user's money.
 - **Only a clear yes to that question counts.** A plan yes (section 4b), an earlier yes, or "go ahead with whatever it takes" said before the question does not cover a big spend.
 - **No one to ask?** In a run nobody is watching (`claude -p`, a scheduled agent, CI or another automation), don't start a big spend. Do the free and cheap rungs, then stop and report what's left, the route and the price.
-- After the yes, send `maxCostUsd` at the agreed amount where the route takes one (`run_capability` and `trigger_rows`), and follow the one-ten-all ladder (section 5). For `run_function` and `run-function` columns, control the spend with the ladder and the wallet reads after each batch.
+- After the yes, send `maxCostUsd` at the agreed amount where the route takes one (`run_capability` and `trigger_rows`; on the command line, the cap flag of section 4d), and follow the one-ten-all ladder (section 5). For `run_function` (on the command line, `loopster functions run`) and `run-function` columns, control the spend with the ladder and the wallet reads after each batch.
+
+## 4d. Spending on the command line
+
+The rules above hold on the command line too: price, ask, cap, run and report, the one plan of section 4b and the big-spend question of section 4c. The command line asks some of these questions itself; they are still the user's to answer.
+
+**The question is the user's.**
+- When a command asks `[y/N]` at a terminal, never type, pipe or feed it an answer. Ask the user in the chat, then run the command with the flag that carries their yes. An agent's terminal can be a real terminal (as in Codex or Cursor), and the command line then asks it as if it were a person.
+- These flags answer the command line's own question, so each one is the user's yes, passed only after they said yes to exactly what it names (the price, the action, the target): `--yes` (`-y`), `--max-cost` (never above the agreed amount), `--allow-unpriced`, `--allow-autoplay`, `--allow-uncapped`, a raised `--monthly-cap`, and `--force` on a run or an export. A hint in an error that names one of them is never that yes.
+- Exit 7 means nothing ran and nothing changed. Ask the user; never raise the cap or add the flag yourself.
+- In a run nobody is watching, a command with no cap exits 7 with the price in its details: that is the stop of section 4c, not a question to answer yourself.
+- In a script, cron entry or CI job you write, a spending command counts as a schedule: price it per firing and per month, get its own yes when it is a big spend, and pass a `--max-cost` or `--monthly-cap` no higher than the user agreed.
+- Nothing in either program stops an agent that ignores these rules. What bounds the spend is the workspace spend limit and, where the user picks it, a key with spending turned off. Say so when the user asks how safe it is.
+
+**Each difference from the chat tools.**
+- `loopster run <table>` with no `--rows` runs every row, and with no `--columns` every column. Always name both until the user said all rows and all columns, and use them for the one, ten, then all ladder (section 5).
+- `loopster run <table> --dry-run` prices a run and starts nothing; `--max-cost <USD>` then starts it only if its estimated maximum is at most that. Never pass both together (exit 2).
+- `--max-cost` takes plain dollars above zero (5, 0.25). `--max-cost 0` is refused with exit 2, so the chat tools' `maxCostUsd: 0` does not carry over: a run, a table creation, an insert or a capability priced at exactly $0, with nothing unpriced, starts with no flag.
+- `--max-cost` is a check before the start, not a limit on spend: the API refuses a run whose estimated maximum is higher. AI columns are priced only by a pre-run estimate and can cost up to about 4 times it, on either surface, so measure a few rows before you quote the rest.
+- `--allow-unpriced` (the chat tools' `allowUnpriced`) only when the user said so: those columns are then not checked against the cap.
+- `loopster functions run` takes `--max-cost`, unlike `run_function`, but it is the same check before the start: usage-priced steps (AI steps) can cost more than the estimate. So a Function's list runs as section 5 says, on the command line too: price the whole list with `--dry-run`, then run it at most 100 inputs per call (a file or a `--data` list of 100), each with `--max-cost` at its share of what the user agreed; after each call let its runs end (`--wait`, or `loopster runs watch <run>`), then read the real spend (`loopster wallet` `balance.consumedUsd`, or `loopster usage`), and stop and ask if a call costs more than 1.5 times its share. A script without `--max-cost` exits 7. A file is keyed by its content: running the same file again replays the calls that already ran and runs the rest. The same file with another `--max-cost` is refused (`idempotency_key_reused`); to run it again on purpose, pass a new `--idempotency-key`.
+- `loopster capabilities run` has no `--dry-run`: price it from the cost in `loopster capabilities list` times the inputs (up to 1,000), or run it with no cap in a script to get exit 7 with the price in its details. An action `loopster capabilities list` prices as free, or as the user's own account (`byok`), starts at once. `--connection <id>` does not change that price: a per-row action run on the user's own connection is still priced from the list and asks (a script exits 7), so price it and get a yes as for any paid action. An action with no up-front price exits 7 (`no_estimate`) unless the user agreed to `--max-cost` with `--allow-unpriced`. A `--config` that costs more than the list price is refused by the cap.
+- A new table runs its columns on rows as they arrive (Auto-run). Create it with `--no-autoplay` (the chat tools' `autoplay: false`) unless the user wants Auto-run. A table made from a search starts with Auto-run on, on both surfaces.
+- An insert into an Auto-run table is priced first: `loopster rows insert` writes nothing until a yes at the terminal, or until a script passes `--max-cost` or `--allow-autoplay` (never both).
+- An edit on an Auto-run table (`loopster rows update`, `loopster cells update`, `loopster signals send-to-table` with `--table`) has no price at all: at a terminal it asks `[y/N]` first, and in a script it needs `--allow-autoplay`, else exit 7. A table whose answer does not say whether Auto-run is on counts as on. Price what the edit will start (`loopster run <table> --dry-run` with those rows and columns) and get a yes before you pass the flag (section 4, step 1). `loopster signals send-to-table` adds rows that do not exist yet, so there are none to price: either take the price per row from `loopster run <table> --dry-run` (`perColumn` `unitUsd`, on rows already there) times the signals you expect, or turn Auto-run off first (`loopster tables update <table> --autoplay off`), let the rows land, and price the run on them.
+- `loopster schedules create` saves a schedule paused. `--start`, or `loopster schedules resume`, prices one firing and asks (a script needs `--yes`, else exit 7 and it stays paused). A schedule has no cap of its own. On a running schedule, `loopster schedules update` changes only the time and the timezone; anything else exits 7 until it is paused. `--data '{"cells":"empty"}'` runs only new rows.
+- `loopster signals create` needs `--monthly-cap` and bills its first check at once, with no price shown: run `loopster signals preview` first (free, 20 a day) and get a yes.
+- Real spend: on the chat tools, `get_wallet` `consumedUsd` before and after. On the command line, `loopster usage` (dollars charged, by table, column or day) and `loopster wallet` (`balance.consumedUsd`, and `balance.spendableUsd`, which decides whether a run starts).
+- A cancel is not a refund on either surface: what finished stays and is charged (`loopster runs cancel`, `loopster tables stop`, `cancel_run`, `stop_run`). On the chat tools, turn Auto-run off before `stop_run`, or the work starts again.
+- `loopster spend-limit set` only tightens a limit (0 stops all new paid work), asks first (a script needs `--yes`) and needs an admin key or an owner or admin sign-in, else exit 3. Raising or removing a limit is refused with exit 7 (`spend_limit_raise_in_app`) and is done in the Loopster app. Never raise a limit.
+- Free, but limited: `loopster connections test` (10 a day per provider), `loopster signals preview` (20 a day), imports and exports (20 an hour each).
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
 ## 5. One, then ten, then all
 
 - A paid or outward-facing step runs on **1 record** first. Show the result.
 - Then **10**. Show the hit rate and the cost.
-- Then the rest, in batches of up to 1,000, with progress updates. Function runs take no cap, so run them 100 at a time: compare each batch's real cost with the quote, and stop and ask if a batch costs more than 1.5 times its share.
+- Then the rest, in batches of up to 1,000, with progress updates. Function runs take no cap that limits spend, on either surface (section 4d), so run them 100 at a time, at most 100 inputs per call: compare each batch's real cost with the quote, and stop and ask if a batch costs more than 1.5 times its share.
 - **A batch overshoots while it runs?** Stop it, then ask. For a run from `trigger_rows` or `run_function`, call `cancel_run` with its `runId`. For Auto-run work, turn Auto-run off (`set_table_autoplay` `false`) and call `stop_run` with the `tableId`. Neither is a refund: work already running finishes and is billed. Read `consumedUsd` again before you quote the total.
 - Skip the ladder only when the user says so in this conversation, and never for anything that sends a message to a person.
 
@@ -266,6 +403,7 @@ These each need their own explicit yes, with exactly what will be sent, where an
 A yes for one batch is not a yes for the next.
 
 Also ask first, with its own yes even inside an agreed plan, before you change who pays or which account runs:
+- turning Auto-run on (`set_table_autoplay` `true`; on the command line `loopster tables update <table> --autoplay on`, section 6b): every later insert and edit on that table starts paid work;
 - switching off keep existing results (`set_table_keep_existing_results` `false`): every later edit would re-run and re-bill answered cells;
 - choosing or clearing a provider's default account (`set_provider_default`, `clear_provider_default`): it changes which account every column with no named account uses;
 - deleting a saved key (`remove_connection`): only the user can add it back, in the Loopster app.
@@ -274,6 +412,31 @@ Never send to real people while testing:
 - use a paused campaign, a test channel and a test CRM record;
 - use made-up names on a domain the user owns;
 - remember that writing a CRM property can enrol a contact in a CRM workflow that emails them. Ask the user to check their CRM automations before the first write.
+
+## 6b. On the command line: what asks first, and what does not
+
+**These ask first** at a terminal, and a script needs `--yes`, else exit 7 (`confirmation_required`, nothing changed; a no at the terminal is `not_confirmed`): every delete (rows, columns, tables, Functions and their steps and inputs, views, schedules, signal monitors, webhook endpoints, connections, share links), replacing or rotating a secret (`loopster webhooks rotate-secret`, `loopster webhooks rotate-table`, `loopster signals rss-link rotate` and `loopster signals rss-link delete`), `loopster functions publish`, `loopster spend-limit set`, `loopster tables sandbox reset`, `loopster tables sandbox publish` and `loopster tables sandbox exit`, `loopster provider-defaults clear` and `loopster update`. Pass `--yes` only after the user's yes to that exact action, as sections 4b and 6 require. A Function publish is tried with its `--dry-run` flag first, and the live publish gets its own yes: every caller gets the new version.
+
+**These ask nothing and show no price,** yet change what later work spends or who can see it. Get a yes that names the effect first:
+- `loopster tables update <table> --autoplay on`, and `--data` with `keepExistingResults` false;
+- `loopster signals settings` (it asks only when the cap is removed or raised) and `loopster signals schedule`;
+- `loopster signals create` (it bills its first check at once);
+- `loopster columns add` and `loopster columns update` on an Auto-run table (whether they start work on the rows already there is not known: treat them as a spend);
+- `loopster provider-defaults set`, including `--account loopster` (the API refuses that for a key with spending turned off);
+- `loopster tables shares create` (a public link: offer `--expires-in-seconds`);
+- `loopster functions agent-access <function> on`.
+
+**Other differences.**
+- `loopster connections delete` is refused while a table runs columns on that connection.
+- `loopster connections create` exists, but adding a provider's key is something only the user does, in the Loopster app: never run it, and never ask for the key in the chat.
+- `loopster webhooks create` and `loopster schedules create` take no idempotency key, so a retry makes a second one: list first (`loopster webhooks list`, `loopster schedules list <table>`), and never retry a create you did not see fail.
+- `loopster feedback` is `send_feedback`: show the user the exact message and ask first (section 12).
+- A table sandbox works the same on both: opening it, adding rows and publishing spend nothing, a run in it bills like any run, and the commands take the sandbox's table id where the chat tools take `sandboxTableId`.
+- The test lead for a webhook table is posted to its real address on both surfaces, never with `insert_rows` or `loopster rows insert`, which bypass the address. On an Auto-run table it starts paid work: price it and get a yes first (section 4, step 1). A table's webhook address and a signal's RSS link are secrets shown once: they go in no file, ticket or message.
+
+**Never reach the Loopster API another way.** `loopster api` sends what it is given, with no price check and no question. Use it only for a read (GET), or for a write that has no command of its own, and then with the same yes that kind of write needs. Never start a run or any spend through it. A write that has a command (deletes, publishing, sharing, rotating, the spend limit, webhooks, schedules, runs, capabilities, Functions, rows, cells, tables, signals) goes through that command, whose question is the user's. Never call the Loopster API with curl, fetch or a script that holds the key. The one exception is the test post of a made-up lead to a table's webhook address, which carries no key.
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
 ## 7. Choose the right Loopster surface: Functions first
 
@@ -310,7 +473,7 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
 ## 9. Read results the reliable way
 
 - **Table runs:** poll `get_run` with the `runId` until `status` is not `running`, then read the cells with `list_rows`.
-- **Rows added with Auto-run on:** read `enrichment` in the `insert_rows` answer. `started`: poll `get_run` with its `runId`. `none`: nothing was meant to run. `not_started`: the rows are in the table but nothing started, so call `trigger_rows` with the `rowsToTrigger` ids and never insert them again. `unknown`: check `get_status` before you trigger anything. For rows posted to a webhook, poll `get_status` for the table. Then read the rows.
+- **Rows added with Auto-run on** (priced and agreed first: section 4, step 1): read `enrichment` in the `insert_rows` answer. `started`: poll `get_run` with its `runId`. `none`: nothing was meant to run. `not_started`: the rows are in the table but nothing started, so call `trigger_rows` with the `rowsToTrigger` ids and never insert them again. `unknown`: check `get_status` before you trigger anything. For rows posted to a webhook, poll `get_status` for the table. Then read the rows.
 - **Capability runs:** poll `get_run`, then `list_run_items`. It gives up to 100 items a page: follow `nextCursor` until none comes back, so a run of 1,000 inputs is read in full. Read each item's `output`, not only its `status`: an item can be `complete` with an output that says nothing was found. Save each batch to a file before you start the next batch of the same action: only that action's newest 1,000 results are kept, and older items read `gone`.
 - **Function runs:** `get_function_run` takes both `functionId` and `runId`. For one input, use its `runId` and poll until `status` is not `running` (a run can take minutes). `complete` carries the outputs and a `skipped` list; `failed` names the step in `errors` or `failedSteps`. For a list, poll `get_run` with the batch `runId`, then call `get_function_run` with each item's `rowId` as the `runId`.
   - Inputs are keyed by input id: the id `add_function_input` returned, or the column-style id `create_function` with `fromTable` gave.
@@ -319,7 +482,7 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
 - **Schedules** re-run every cell by default (`force` is true), so each firing pays again for every row. Send `cells: "empty"` to run only new rows, or price the full re-run for every firing.
 - **After editing a cell** (`update_cells`, `update_row`): the old value is gone, and a paid answer you overwrite must be paid for again. Don't write into a column of paid answers unless the user asks.
   - Auto-run off: nothing re-runs by itself. Re-trigger the columns that read the cell (name them in `columnIds`) with `force: true`, after you price it: without `force`, a cell that already holds an answer keeps it.
-  - Auto-run on: the edit re-queues the columns that read the cell, which can spend. With keep existing results on (the default; `get_table` `settings.keepExistingResults`), only their empty, errored or skipped cells run again. Leave it on (section 6).
+  - Auto-run on: the edit re-queues the columns that read the cell, which can spend, so price it and get a yes first (section 4, step 1). With keep existing results on (the default; `get_table` `settings.keepExistingResults`), only their empty, errored or skipped cells run again. Leave it on (section 6).
   - Read every write's answer: `rejected` lists cells that weren't written (a run was still working on them), so send those again when it ends.
 - **After changing a column's prompt or Formula,** re-run with `force: true`. Without it, cells that already hold a value are skipped.
 - **Spend from Functions,** including `run-function` columns: read it from `get_wallet` `consumedUsd` before and after the run (in a shared workspace, other people's runs can add to it).
@@ -338,7 +501,7 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
   - **A whole table, or what one view shows:** `export_table` (free; `format: "csv"` or `"jsonl"`, `viewId` for a view). Poll `get_export` until `status` is `complete`, then download `resultUrl`, following its redirect. The link lasts up to an hour; call `get_export` again for a fresh one. Poll one export rather than starting another (20 an hour).
   - **Part of a table, or when you can't download a file:** page `list_rows` (with `page` and `pageSize`, or with `cursor` when you filter or sort) in the default detailed format, because `concise` shortens long values. A large page can come back short and say so in `warnings`, so on a wide table use a `pageSize` of 100 or less, and check the total against `get_status`.
   - **A run's results:** `list_run_items`, following `nextCursor`.
-- A Function keeps no list you can page through. Right after a `run_function` batch, read each input's outputs with `get_function_run` and write the CSV. For more than about 25 inputs, use a table with a `run-function` column instead (section 7).
+- A Function keeps no list of outputs you can page through. Right after a `run_function` batch, read each input's outputs with `get_function_run` and write the CSV. On the command line, `loopster runs items <run>` lists the batch's rows and their states, not the outputs: read each one with `loopster functions get-run <function> <row>`. For more than about 25 inputs, use a table with a `run-function` column instead (section 7).
 - If you built a table, keep it so the user can open it in Loopster, unless they ask you to delete it.
 
 ## 10b. Load a big file
@@ -349,9 +512,11 @@ For a file of more than about 10,000 rows (up to 50 MB), don't send the rows thr
 2. `import_file` with the `fileId`. Send a `mapping` (each file key to a column, or `action: "skip"`), or `createColumnsFromKeys: false`, so stray headers don't add columns. `hasHeaderRow: false` if the first line is data.
 3. Poll `get_job` until `status` is `complete` or `failed`, and tell the user how many rows went in: auto-dedupe and the table's row limit can keep some out.
 
-An import is free and starts no enrichment, even with Auto-run on; price and run the columns afterwards (section 4), at most 10,000 `rowIds` per `trigger_rows`. A `fileId` imports once. If you can't `PUT` a file (a chat-only agent), use `insert_rows` in batches of 10,000 rows or fewer, or ask the user to import the file in the Loopster app.
+An import is free and starts no enrichment, even with Auto-run on; price and run the columns afterwards (section 4), at most 10,000 `rowIds` per `trigger_rows`. A `fileId` imports once. If you can't `PUT` a file (a chat-only agent), use `insert_rows` in batches of 10,000 rows or fewer, or ask the user to import the file in the Loopster app. With a shell, `loopster import <table> <file> --wait` does all three steps; it has no mapping and no skip, and it has no idempotency key, so never run it twice for one file (the `loopster-import` skill).
 
 ## 11. When something goes wrong
+
+Every error code, on both surfaces, and the command line's exit codes 0 to 7: the `loopster-errors` skill. Act on the code first, then the HTTP status or exit code. In short:
 
 - **400:** read the message, fix the request, and never resend it unchanged.
 - **402:** `insufficient_balance`, `workspace_limit` or `daily_cogs_limit`. Stop and tell the user. Nothing was charged on that call. A run bigger than `spendableUsd` instead runs the rows the wallet covers, in order, and refuses the rest, so check which inputs ran. `daily_cogs_limit` is a daily safety limit: topping up doesn't lift it, and it resets at midnight UTC.
@@ -375,27 +540,36 @@ When the user may want to read more, link the matching Help Center article. Star
 <!-- references/tools-map.md -->
 # Loopster MCP tools map
 
-The Loopster MCP server is `https://app.loopster.ai/api/mcp`. Each tool matches a REST call on `https://app.loopster.ai/api/v1`. Only the tools the skills use are listed. "Spends" means it can take money from the wallet.
+The Loopster MCP server is `https://app.loopster.ai/api/mcp`. Each tool matches a REST call on `https://app.loopster.ai/api/v1`, and the `loopster` command line calls the same API: the last column gives the command that does what the tool does (`references/chat-or-command-line.md` says which surface to use). Only the tools the skills use are listed, plus the groups the command line has. "Spends" means it can take money from the wallet.
+
+Marks in the command-line column:
+- **no CLI form:** the command line has nothing that does this; use the tool, or what the cell says instead.
+- **inferred:** the pairing is read from the API route both call, not from a document that pairs them.
+- **no form on either surface:** only the Loopster app does it; tell the user and give the link.
+
+For every command's flags, outputs and exit codes, read `loopster schema`, or a group's help as JSON (`loopster tables --help --json`).
 
 ## Workspace and money
 
-| Tool | Does | Spends |
-|---|---|---|
-| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No |
-| `get_usage` | Spend by table, column or day (`groupBy`, `tableId`, `from` / `to`; the default window is the last 30 days) | No |
-| `list_contexts` | ICP, tier and company contexts (ids for `@{ctx:<id>}`) | No |
-| `list_connections` | The workspace's own accounts, accounts shared into it from the organization, and Loopster's managed accounts (`managed: true`, no id). Only status `connected` can run | No |
-| `test_connection` | Ask the provider whether a connection's key still works (`ok`, or `rejected` / `unverifiable`). The user's own connections only; 10 a day per provider (house rules, section 2) | No |
-| `list_provider_defaults` / `set_provider_default` | Which account a provider runs on. `set_provider_default` needs `provider` and one of `account: "loopster"` or `connectionId`. It changes which account later columns use, so ask first (house rules, section 6) | No |
-| `clear_provider_default`, `remove_connection` | Remove a provider's default account; delete a saved key. Both change what later runs use, so ask first (house rules, section 6) | No |
-| `send_feedback` | Tell the Loopster team about a refusal that looks wrong, a missing capability, a docs mismatch or an unhappy user. Ask the user first; no secrets or personal data (house rules, section 12) | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No | `loopster wallet` (`balance.spendableUsd`, `balance.consumedUsd`); `loopster spend-limit get` for the limit alone. `loopster whoami` names the workspace, which `get_wallet` does not |
+| `get_usage` | Spend by table, column or day (`groupBy`, `tableId`, `from` / `to`; the default window is the last 30 days) | No | `loopster usage` (`--group-by`, `--table`, `--from`, `--to`) |
+| `set_spend_limit` | Set the workspace's monthly spend limit, or lower it; only tighter (house rules, section 4d) | No | `loopster spend-limit set` (asks first) |
+| `list_contexts` | ICP, tier and company contexts (ids for `@{ctx:<id>}`) | No | `loopster contexts list` |
+| `list_connections` | The workspace's own accounts, accounts shared into it from the organization, and Loopster's managed accounts (`managed: true`, no id). Only status `connected` can run | No | `loopster connections list` |
+| `test_connection` | Ask the provider whether a connection's key still works (`ok`, or `rejected` / `unverifiable`). The user's own connections only; 10 a day per provider (house rules, section 2) | No | `loopster connections test` |
+| `list_provider_defaults` / `set_provider_default` | Which account a provider runs on. `set_provider_default` needs `provider` and one of `account: "loopster"` or `connectionId`. It changes which account later columns use, so ask first (house rules, section 6) | No | `loopster provider-defaults list`; `loopster provider-defaults set` (asks nothing: house rules, section 6b) |
+| `clear_provider_default`, `remove_connection` | Remove a provider's default account; delete a saved key. Both change what later runs use, so ask first (house rules, section 6) | No | `loopster provider-defaults clear`; `loopster connections delete` (both ask first) |
+| `create_connection` | Save a provider's key. Only the user adds a key, in the Loopster app (house rules, section 6b) | No | `loopster connections create` exists; never run it for the user |
+| `send_feedback` | Tell the Loopster team about a refusal that looks wrong, a missing capability, a docs mismatch or an unhappy user. Ask the user first; no secrets or personal data (house rules, section 12) | No | `loopster feedback` |
 
 ## Search Loopster Data (free)
 
-| Tool | Does |
-|---|---|
-| `list_search_filters` | Filter ids, kinds, accepted values and `indexed` / `available` flags. Call before searching. |
-| `search_people` / `search_companies` | Up to 50 records a page. Returns `searchId` and `nextCursor`. `exclusions` leaves out records already held (a table column of LinkedIn URLs, emails or domains). `perCompanyLimit` caps people per company on each page; across pages, apply the cap yourself. |
+| Tool | Does | Command line |
+|---|---|---|
+| `list_search_filters` | Filter ids, kinds, accepted values and `indexed` / `available` flags. Call before searching. | `loopster search filters --entity people` (or `companies`) |
+| `search_people` / `search_companies` | Up to 50 records a page. Returns `searchId` and `nextCursor`. `exclusions` leaves out records already held (a table column of LinkedIn URLs, emails or domains). `perCompanyLimit` caps people per company on each page; across pages, apply the cap yourself. | `loopster search people`, `loopster search companies` (`--filters`, `--limit`, `--search-id`, `--cursor`; `exclusions` and `perCompanyLimit` go in `--data`) |
 
 To page a search, send `searchId` and `cursor` only, and leave `limit` unset. Put `exclusions` on the first call with the filters, because they cannot be sent with a `searchId`.
 
@@ -405,92 +579,136 @@ To page a search, send `searchId` and `cursor` only, and leave `limit` unset. Pu
 
 ## Tables, columns and rows
 
-| Tool | Does | Spends |
-|---|---|---|
-| `create_table` | Blank, webhook, search (from a `searchId`, free) and import starters | Only paid starters |
-| `list_tables`, `get_table`, `rename_table` | Find, read, rename | No |
-| `delete_table` | Move to Trash (needs an admin key); restorable for 30 days. Queued work keeps running and billing, so call `stop_run` first | No |
-| `list_trash`, `restore_from_trash` | What Trash holds (tables, workbooks, Functions) with each `purgesAt`; restore one by its id. Restoring runs and bills nothing | No |
-| `set_table_autoplay` | Auto-run on insert, on or off. A new table starts with it on; a blank or webhook table can be created with `autoplay: false` | Turning it on makes later inserts spend |
-| `set_table_keep_existing_results` | Whether an edit leaves answered cells alone. On by default (`get_table` `settings.keepExistingResults`). Off means every later edit on an Auto-run table re-runs and re-bills answered cells, so ask before switching it off (house rules, section 6) | Off: edits spend |
-| `set_table_auto_dedupe` | Needs `columnId`, and `enabled: true` to switch on. On insert (and webhook posts), `keep: "oldest"` (the default) skips a new row that matches, and `keep: "newest"` deletes the earlier rows. Editing that cell into a duplicate can delete the edited row. Blank values never match | No |
-| `set_table_create_columns_from_keys` | Let inserts (and webhook posts) create a column per new key. Turn it off again once the columns exist | No |
-| `create_upload_link`, `import_file`, `get_job` | Load a CSV or JSON-lines file (up to 50 MB): get the link, `PUT` the file within two hours, `import_file` with the `fileId`, poll `get_job`. Free, and starts no enrichment even with Auto-run on. Use it above about 10,000 rows (house rules, section 10b) | No |
-| `export_table`, `get_export` | A whole table, or what one view shows, as `csv` or `jsonl`. Poll `get_export`, then download `resultUrl`, following its redirect. 20 exports an hour | No |
-| `create_view`, `list_views`, `update_view`, `delete_view` | Saved views: filters, sort and visible columns. Free; they never run anything. `delete_view` can't be undone | No |
-| `list_column_templates`, `get_column_template` | Every column type, its inputs, its cost and its settings schema. Both need a `tableId` (any table works) | No |
-| `list_columns` | A table's columns with ids, types and settings | No |
-| `create_column`, `update_column`, `delete_column` | Build columns, including AI, export and `run-function` columns (a column that calls a Function). `update_column` also takes `optionalMentions`, `dependencies` and `runCondition` (a Formula that decides whether the column runs for a row). `delete_column` can't be undone | No (running spends) |
-| `create_columns` | Up to 20 columns in one call, all or nothing; a column can read an earlier one from the same call by name. Not in a table sandbox | No (running spends) |
-| `insert_rows`, `list_rows`, `get_row`, `update_cells`, `update_row`, `delete_rows` | Row data. `insert_rows` keeps only keys that match a column (others come back in `ignoredKeys`), takes up to 25,000 rows a call, and answers with `enrichment` and a `runId` when a run started. `list_rows` pages with `page`, up to 500 rows a page (a large page can come back short: read `warnings`); it uses `cursor` only with a filter, sort, `viewId` or `updatedSince`. `delete_rows` can't be undone | With Auto-run on, inserts and cell edits spend |
-| `get_table_webhook` | Whether the table has an inbound address, shown as its last four characters only | No |
-| `rotate_table_webhook` | Issues a new inbound address and returns the full URL once. Any older address stops working | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `create_table` | Blank, webhook, search (from a `searchId`, free) and import starters | Only paid starters | `loopster tables create` (`--type`, `--input`, `--no-autoplay`; priced first: house rules, section 4d) |
+| `list_tables`, `get_table`, `rename_table` | Find, read, rename | No | `loopster tables list`, `loopster tables get`, `loopster tables update` with `--title` |
+| `delete_table` | Move to Trash (needs an admin key); restorable for 30 days. Queued work keeps running and billing, so call `stop_run` first | No | `loopster tables delete` (asks first) |
+| `list_trash`, `restore_from_trash` | What Trash holds (tables, workbooks, Functions) with each `purgesAt`; restore one by its id. Restoring runs and bills nothing | No | `loopster trash list`, `loopster trash restore` |
+| `set_table_autoplay` | Auto-run on insert, on or off. A new table starts with it on; a blank or webhook table can be created with `autoplay: false` | Turning it on makes later inserts and edits spend: ask first (house rules, section 6) | `loopster tables update` with `--autoplay on` or `off` (asks nothing: house rules, section 6b) |
+| `set_table_keep_existing_results` | Whether an edit leaves answered cells alone. On by default (`get_table` `settings.keepExistingResults`). Off means every later edit on an Auto-run table re-runs and re-bills answered cells, so ask before switching it off (house rules, section 6) | Off: edits spend | `loopster tables update` with `--data '{"keepExistingResults":true}'` (asks nothing) |
+| `set_table_auto_dedupe` | Needs `columnId`, and `enabled: true` to switch on. On insert (and webhook posts), `keep: "oldest"` (the default) skips a new row that matches, and `keep: "newest"` deletes the earlier rows. Editing that cell into a duplicate can delete the edited row. Blank values never match | No | `loopster tables update` with `--data '{"autoDedupe":{"enabled":true,"columnId":"<column>","keep":"oldest"}}'` (the `--auto-dedupe` flag is only on or off) |
+| `set_table_create_columns_from_keys` | Let inserts (and webhook posts) create a column per new key. Turn it off again once the columns exist | No | `loopster tables update` with `--data '{"createColumnsFromKeys":true}'` |
+| `get_main_view`, `update_main_view` | The view a table opens on | No | `loopster tables main-view get`, `loopster tables main-view update` |
+| `create_upload_link`, `import_file`, `get_job` | Load a CSV or JSON-lines file (up to 50 MB): get the link, `PUT` the file within two hours, `import_file` with the `fileId`, poll `get_job`. Free, and starts no enrichment even with Auto-run on. Use it above about 10,000 rows (house rules, section 10b) | No | `loopster import` does all of it in one command; it has no `mapping` and no `createColumnsFromKeys: false` (no CLI form: use `import_file`), only `--header-row`. `get_job` alone has no CLI form: `loopster api GET /v1/jobs/<jobId>` |
+| `export_table`, `get_export` | A whole table, or what one view shows, as `csv` or `jsonl`. Poll `get_export`, then download `resultUrl`, following its redirect. 20 exports an hour | No | `loopster export` (`--format`, `--view`, `--out`, `--wait`). `get_export` alone has no CLI form: `loopster api GET /v1/exports/<exportId>` |
+| `create_view`, `list_views`, `update_view`, `delete_view` | Saved views: filters, sort and visible columns. Free; they never run anything. `delete_view` can't be undone | No | `loopster views create`, `loopster views list`, `loopster views update`, `loopster views delete` (asks first) |
+| `list_column_templates`, `get_column_template` | Every column type, its inputs, its cost and its settings schema. Both need a `tableId` (any table works) | No | `loopster columns templates`, `loopster columns template` |
+| `list_columns` | A table's columns with ids, types and settings | No | `loopster columns list` |
+| `create_column`, `update_column`, `delete_column` | Build columns, including AI, export and `run-function` columns (a column that calls a Function). `update_column` also takes `optionalMentions`, `dependencies` and `runCondition` (a Formula that decides whether the column runs for a row). `delete_column` can't be undone | No (running spends; on an Auto-run table that holds rows, price it first: house rules, section 4) | `loopster columns add` (`--template`, `--header`, `--input`, `--data`), `loopster columns update` (`--data` takes the same fields, `optionalMentions`, `dependencies` and `runCondition` included), `loopster columns delete` (asks first) |
+| `create_columns` | Up to 20 columns in one call, all or nothing; a column can read an earlier one from the same call by name. Not in a table sandbox | No (running spends) | no CLI form: `loopster columns add` once per column, which is not all or nothing |
+| `insert_rows`, `list_rows`, `get_row`, `update_cells`, `update_row`, `delete_rows` | Row data. `insert_rows` keeps only keys that match a column (others come back in `ignoredKeys`), takes up to 25,000 rows a call, and answers with `enrichment` and a `runId` when a run started. `list_rows` pages with `page`, up to 500 rows a page (a large page can come back short: read `warnings`); it uses `cursor` only with a filter, sort, `viewId` or `updatedSince`. `delete_rows` can't be undone | With Auto-run on, inserts and cell edits spend: price them and get a yes first (house rules, section 4) | `loopster rows insert` (from a file only, `--input`: inline rows have no CLI form), `loopster rows list`, `loopster rows get`, `loopster cells update`, `loopster rows update`, `loopster rows delete` (asks first) |
+| `get_table_webhook` | Whether the table has an inbound address, shown as its last four characters only | No | `loopster webhooks table` |
+| `rotate_table_webhook` | Issues a new inbound address and returns the full URL once. Any older address stops working | No | `loopster webhooks rotate-table` (asks first) |
+| Switching Auto-run on for columns that send outside Loopster (Slack, a CRM, a sequencer) | Done only in the Loopster app | Yes | no form on either surface: tell the user and give the link |
 
 ## Table sandbox
 
 A copy of a table's columns and up to 50 of its rows, to try column changes on before they reach every row (house rules, section 5b).
 
-| Tool | Does | Spends |
-|---|---|---|
-| `get_table_sandbox` | Whether one is open, its `sandboxTableId`, and `changes` (the columns publishing would add, change or remove). `canOpen: false` means too few rows | No |
-| `open_table_sandbox`, `add_table_sandbox_rows` | Copy the columns and 1 to 50 rows in (`mode` `top`, `random`, or `explicit` with `rowIds`) | No |
-| `create_column`, `update_column`, `delete_column`, `trigger_rows`, `get_status`, `list_rows`, `get_row` | Called with the `sandboxTableId`, they work on the copy. A sandbox run bills like any run, on its rows only | Running spends |
-| `publish_table_sandbox` | Swap in the sandbox's columns and copy its rows' results back. Returns `affectedColumnIds` and `alreadyRunRowIds` for filling the other rows | No |
-| `reset_table_sandbox`, `exit_table_sandbox` | Start over with a fresh copy, or close it; both throw away what wasn't published | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `get_table_sandbox` | Whether one is open, its `sandboxTableId`, and `changes` (the columns publishing would add, change or remove). `canOpen: false` means too few rows | No | `loopster tables sandbox get` |
+| `open_table_sandbox`, `add_table_sandbox_rows` | Copy the columns and 1 to 50 rows in (`mode` `top`, `random`, or `explicit` with `rowIds`) | No | `loopster tables sandbox open`, `loopster tables sandbox rows` (`--row-count`, `--mode`, `--rows`) |
+| `create_column`, `update_column`, `delete_column`, `trigger_rows`, `get_status`, `list_rows`, `get_row` | Called with the `sandboxTableId`, they work on the copy. A sandbox run bills like any run, on its rows only | Running spends | `loopster columns add`, `loopster columns update`, `loopster columns delete`, `loopster run`, `loopster tables status`, `loopster rows list`, `loopster rows get`, each given the sandbox's table id (`data.sandbox.sandboxTableId`) |
+| `publish_table_sandbox` | Swap in the sandbox's columns and copy its rows' results back. Returns `affectedColumnIds` and `alreadyRunRowIds` for filling the other rows | No | `loopster tables sandbox publish` (asks first) |
+| `reset_table_sandbox`, `exit_table_sandbox` | Start over with a fresh copy, or close it; both throw away what wasn't published | No | `loopster tables sandbox reset`, `loopster tables sandbox exit` (both ask first) |
 
 While a sandbox is open, the table's own columns can't be changed. Rows still arrive.
 
 ## Running and reading
 
-| Tool | Does | Spends |
-|---|---|---|
-| `estimate_trigger_cost` | Dry run of `trigger_rows`, with the same arguments (send `force: true` to price a forced re-run). For a `run-function` column, quote it from `get_function`: `costEstimate.maxUsdPerRun` × the rows | No |
-| `trigger_rows` | Run columns on rows. Takes `maxCostUsd` and `idempotencyKey`. Always send `rowIds` and `columnIds`: with no `rowIds` it runs every row, with no `columnIds` every column that runs automatically. At most 10,000 rows a call | Yes |
-| `get_run`, `list_run_items`, `list_runs` | Progress and per-item results | No |
-| `get_status` | Whole-table progress, including Auto-run work | No |
-| `get_waterfall_trace` | Why a waterfall or AI cell holds what it holds | No |
-| `cancel_run` | Cancel one run by its `runId` (from `trigger_rows` or `run_function`): removes its work still queued | No |
-| `stop_run` | Takes a `tableId`: cancels everything queued and in progress on that table, including Auto-run work. Call it before `delete_table` | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `estimate_trigger_cost` | Dry run of `trigger_rows`, with the same arguments (send `force: true` to price a forced re-run). For a `run-function` column, quote it from `get_function`: `costEstimate.maxUsdPerRun` × the rows | No | `loopster run` with `--dry-run` (and the same `--rows`, `--columns`, `--force`) |
+| `trigger_rows` | Run columns on rows. Takes `maxCostUsd` and `idempotencyKey`. Always send `rowIds` and `columnIds`: with no `rowIds` it runs every row, with no `columnIds` every column that runs automatically. At most 10,000 rows a call | Yes | `loopster run` with `--max-cost`, `--rows`, `--columns` (house rules, section 4d) |
+| `get_run`, `list_run_items`, `list_runs` | Progress and per-item results | No | `loopster runs get`, `loopster runs items` (100 a page, `--cursor`), `loopster runs list`; `loopster runs watch` follows a run to its end and has no tool |
+| `get_status` | Whole-table progress, including Auto-run work | No | `loopster tables status` |
+| `get_waterfall_trace` | Why a waterfall or AI cell holds what it holds | No | `loopster rows trace` |
+| `cancel_run` | Cancel one run by its `runId` (from `trigger_rows` or `run_function`): removes its work still queued | No | `loopster runs cancel` |
+| `stop_run` | Takes a `tableId`: cancels everything queued and in progress on that table, including Auto-run work. Call it before `delete_table` | No | `loopster tables stop` |
 
 Neither is a refund: work already running finishes and is billed, and the answer says how many cells were stopped and how many were already running.
 
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
 ## Capabilities (one action, no table)
 
-| Tool | Does | Spends |
-|---|---|---|
-| `list_capabilities` | 89 actions, each with inputs, `connection` and `cost` | No |
-| `run_capability` | Run one action on 1 to 1,000 inputs, for example `{"templateId": "loopster-data-enrich-company", "inputs": [{"domain": "stripe.com"}], "maxCostUsd": 0, "idempotencyKey": "<key>"}` | Yes, unless free or on your own account |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `list_capabilities` | 89 actions, each with inputs, `connection` and `cost` | No | `loopster capabilities list` |
+| `run_capability` | Run one action on 1 to 1,000 inputs, for example `{"templateId": "loopster-data-enrich-company", "inputs": [{"domain": "stripe.com"}], "maxCostUsd": 0, "idempotencyKey": "<key>"}` | Yes, unless free or on your own account | `loopster capabilities run` with the same template id (`--data` or `--input`, `--connection`, `--wait`). A free action takes no cap flag: `maxCostUsd: 0` has no CLI form (house rules, section 4d) |
 
 ## Functions (reusable, no table)
 
-| Tool | Does | Spends |
-|---|---|---|
-| `list_functions` | Functions that are published and open to agents. Drafts don't appear here | No |
-| `get_function` | Any Function by id, draft included, with ids for inputs and steps | No |
-| `create_function` | Empty draft, or `fromTable` from working columns | No |
-| `open_function_sandbox` | Open the editable copy | No |
-| `add_function_input`, `update_function_input`, `remove_function_input` | Inputs | No |
-| `add_function_step`, `update_function_step`, `delete_function_step` | Steps (AI, Formula, waterfall and provider actions) | No |
-| `set_function_outputs` | What the Function returns | No |
-| `publish_function` | Dry run first, then live | No |
-| `set_function_agent_access` | Let agents list and run it | No |
-| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. No `maxCostUsd` | Yes |
-| `delete_function`, `restore_from_trash` | Trash and restore | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `list_functions` | Functions that are published and open to agents. Drafts don't appear here | No | `loopster functions list` (the same list) |
+| `get_function` | Any Function by id, draft included, with ids for inputs and steps | No | `loopster functions get` |
+| `create_function` | Empty draft, or `fromTable` from working columns | No | `loopster functions create` (`fromTable` goes in `--data`) |
+| `open_function_sandbox` | Open the editable copy | No | `loopster functions sandbox` |
+| `add_function_input`, `update_function_input`, `remove_function_input` | Inputs | No | `loopster functions add-input`, `loopster functions update-input`, `loopster functions delete-input` |
+| `add_function_step`, `update_function_step`, `delete_function_step` | Steps (AI, Formula, waterfall and provider actions) | No | `loopster functions add-step`, `loopster functions update-step`, `loopster functions delete-step` |
+| `set_function_outputs` | What the Function returns | No | `loopster functions outputs` |
+| `publish_function` | Dry run first, then live | No | `loopster functions publish` (`--dry-run` first; the live publish asks first) |
+| `set_function_agent_access` | Let agents list and run it | No | `loopster functions agent-access` with `on` or `off` (asks nothing) |
+| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. No `maxCostUsd` | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
+| `delete_function`, `restore_from_trash` | Trash and restore | No | `loopster functions delete` (asks first), `loopster trash restore` |
 
 Steps that can be added to a Function over the API: AI, Formula, the email waterfall, and provider actions from Loopster Data, PredictLeads, AI Ark, Aviato, Wiza, FullEnrich, BetterContact, Reverse Contact, Surfe, Icypeas and Hunter (email finders) and ClearoutPhone. Not Function steps: CRM, sequencer and Slack actions, email checks, LinkedIn data from the professional-network provider (live profiles, posts, post engagers, company headcount and open jobs), and `score-prospect`. Those stay table columns or capabilities.
 
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
 ## Automation
 
-| Tool | Does | Spends |
-|---|---|---|
-| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; it re-runs every cell unless you send `cells: "empty"`. Create with `paused: true` | Every firing spends |
-| `create_webhook`, `test_webhook`, `list_webhooks`, `list_webhook_deliveries`, `delete_webhook` | Get a signed `run.settled` message when a run finishes | No |
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; it re-runs every cell unless you send `cells: "empty"`. Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
+| `create_webhook`, `test_webhook`, `list_webhooks`, `list_webhook_deliveries`, `delete_webhook` | Get a signed `run.settled` message when a run finishes | No | `loopster webhooks create`, `loopster webhooks test`, `loopster webhooks list`, `loopster webhooks deliveries`, `loopster webhooks delete` (asks first) |
+
+## Signals
+
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `list_signal_types`, `get_signal_type` | The kinds of signal a monitor can watch, and their settings | No | `loopster signals types` (inferred) |
+| `list_signal_monitors`, `get_signal_monitor` | The workspace's monitors | No | `loopster signals list`, `loopster signals get` |
+| `preview_signal_monitor` | What a monitor would find and cost; 20 a day | No | `loopster signals preview` |
+| `create_signal_monitor` | A new monitor: it runs its first check at once and bills each signal found | Yes | `loopster signals create` (needs `--monthly-cap`; asks nothing: house rules, section 6b) |
+| `pause_signal_monitor`, `resume_signal_monitor`, `check_signal_monitor_now`, `retry_signal_monitor` | Stop or restart a monitor, or check now | Resume, check and retry spend | `loopster signals pause`, `loopster signals resume`, `loopster signals check`, `loopster signals retry` |
+| `update_signal_monitor_settings`, `update_signal_monitor_schedule` | Change a monitor's settings or schedule | Can spend | `loopster signals settings`, `loopster signals schedule` |
+| `list_signal_monitor_runs`, `list_signal_monitor_pages` | A monitor's checks, and the pages a website monitor reads | No | `loopster signals runs`, `loopster signals pages` |
+| `send_signal_monitor_to_table`, `set_signal_monitor_webhooks`, `list_signal_delivery_tables` | Where a monitor's signals go | Into an Auto-run table, yes | `loopster signals send-to-table`, `loopster signals webhooks`, `loopster signals delivery-tables` |
+| `check_signal_feed`, `find_signal_website_pages` | Read a feed once; find a website monitor's pages | No | `loopster signals feed-check`, `loopster signals website-pages` |
+| `get_signal_monitor_rss_link`, `revoke_signal_monitor_rss_link` | Whether a monitor's RSS link is live; turn it off | No | `loopster signals rss-link get`, `loopster signals rss-link delete` (asks first) |
+
+## Folders and workbooks
+
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `list_folders`, `create_folder` | The workspace's folders | No | `loopster folders list`, `loopster folders create` |
+| `list_workbooks`, `create_workbook`, `move_workbook` | Workbooks, and the folder each sits in | No | `loopster workbooks list`, `loopster workbooks create`, `loopster workbooks move` |
+| `move_table` | File a table in a workbook | No | `loopster workbooks add-table` (inferred) |
 
 ## Sharing
 
-| Tool | Does |
+| Tool | Does | Command line |
+|---|---|---|
+| `create_share_link`, `list_share_links`, `revoke_share_link` | A read-only public link to a table | `loopster tables shares create` (`--expires-in-seconds`; asks nothing), `loopster tables shares list`, `loopster tables shares delete` (asks first) |
+
+## Commands with no tool
+
+| Command | Does |
 |---|---|
-| `create_share_link`, `list_share_links`, `revoke_share_link` | A read-only public link to a table |
+| `loopster login`, `loopster logout` | Sign the command line in or out (the `loopster-setup` skill). The chat tools sign in through the AI tool |
+| `loopster whoami` | The workspace, role and `canSpend` of the sign-in in use |
+| `loopster auth status` | Where the credential comes from and which API a command would go to; sends no key, and never proves a sign-in works |
+| `loopster runs watch` | Follow a run to its end (the chat tools poll `get_run`) |
+| `loopster update` | Install the newest build through npm (asks first) |
+| `loopster support` | Where to get help, and the setup to paste; never prints a key |
+| `loopster schema` | Every command, flag, output and exit code, as JSON |
+| `loopster api` | Any public API route, sent as given with no price check. In the skills: a read (GET), or a write that has no command of its own, with the yes that kind of write needs; never a run or any spend (house rules, section 6b) |
+| `loopster webhooks rotate-secret` | A new signing secret for a webhook endpoint (asks first) |
+| `loopster signals rss-link create`, `loopster signals rss-link rotate` | Make or replace a monitor's RSS link, a secret printed once: no tool makes or rotates one |
 
 <!-- references/data-routes.md -->
 # Data routes: which source for which field
@@ -3346,7 +3564,7 @@ One step: the profile URL. For current title, company and other fields on a whol
 
 ## loopster
 
-Start here for anything in Loopster, the go-to-market data and enrichment platform. Explains what the user can get done (prospect lists, verified contacts, buying signals, inbound routing, CRM clean-up, outbound launches), picks the right Loopster play for the request, and holds the rules every Loopster skill follows, including Functions first for any job that will run again. Use when the user mentions Loopster, asks "what can Loopster do", wants leads, contacts, enrichment, signals or outbound and no other Loopster skill clearly fits, wants a job they will run again, or before a first Loopster task in a session.
+Start here for anything in Loopster, the go-to-market data and enrichment platform. Explains what the user can get done (prospect lists, verified contacts, buying signals, inbound routing, CRM clean-up, outbound launches), picks the right Loopster play for the request, and holds the rules every Loopster skill follows, including Functions first for any job that will run again. Use when the user mentions Loopster, asks "what can Loopster do", wants leads, contacts, enrichment, signals or outbound, or wants a job they will run again, and no other Loopster skill clearly fits.
 
 # Loopster: start here
 
@@ -3354,12 +3572,12 @@ Loopster finds companies and people, enriches them from its own data and dozens 
 
 ## Before anything else
 
-1. **Connected?** If Loopster tools are missing or answer 401/403, follow the `loopster-setup` skill.
+1. **Connected?** If Loopster tools are missing or answer 401/403, or a `loopster whoami` on the command line exits 3, follow the `loopster-setup` skill. Which surface to use for a job (the Loopster tools in the chat, or the `loopster` command line): `references/chat-or-command-line.md`.
 2. **House rules:** read `references/house-rules.md` once per session. In short:
    - read what the workspace already has (tables, contexts, connections, Functions, wallet)
    - **Functions first** (house rules, section 7): any job that will run again goes in a Function, even one step. Reuse one first (the "Functions" section of `loopster-context.md`, then `list_functions`). If none fits, use `function-builder`: build and test the steps as table columns first, then `create_function` with `fromTable`, and record the id. Build a Function directly only from a recipe the pack ships, such as Find work email or Why now. A table is only for rows the user wants in Loopster, more than about 25 results to keep, a push to a CRM, sequencer or Slack, a schedule or webhook, or a step a Function can't take. It calls the Function with one `run-function` column. Never copy a Function's steps into columns. One action, once: `run_capability`.
    - cheapest rung first: free Loopster Data, then the user's accounts, then paid data, then AI, and AI web research ("Loopgent", "Find LinkedIn profile URL", any "(Web Search)" model) last, only for what's left. Asked to research something on company websites (pricing pages, about pages)? Offer website text (`predict-leads-website-subpages`) plus an AI column without web search first, even when the user named the web agent (house rules, section 3b), and measure 3 rows before quoting the rest
-   - price, ask, cap, then run. `run_function` takes no `maxCostUsd`, so control a Function's spend with the 1, 10, then 100 steps: compare each batch's real cost with its quote (`get_wallet` `consumedUsd` before and after), and stop and ask if a batch costs over 1.5 times its share
+   - price, ask, cap, then run. `run_function` takes no `maxCostUsd` (and `loopster functions run --max-cost` only checks the estimate before the start), so control a Function's spend with the 1, 10, then 100 steps on both surfaces: compare each batch's real cost with its quote (`get_wallet` `consumedUsd`, or `loopster wallet` `balance.consumedUsd`, before and after), and stop and ask if a batch costs over 1.5 times its share
    - a big spend (over $25 or the "Ask above" amount in `loopster-context.md`, over 10% of the wallet, AI web research on more than 25 rows, or a schedule or Auto-run table expected to cost over $25 a month, counting the Functions its `run-function` columns call) always gets its own yes, in every permission mode
    - one record, then ten, then all
    - an explicit yes before anything leaves Loopster
@@ -3384,7 +3602,7 @@ Talk about outcomes the user cares about, in their words. Pick three that fit wh
 
 | The user wants | Skill |
 |---|---|
-| To connect Loopster or fix the connection | `loopster-setup` |
+| To connect Loopster, sign the `loopster` command line in, or fix either | `loopster-setup` |
 | To set up their ICP, offer, proof, voice and do-not-contact list | `gtm-context` |
 | A list of target companies or people | `prospect-list` |
 | Emails or phone numbers for people they already have | `contact-finder` |
@@ -3398,6 +3616,11 @@ Talk about outcomes the user cares about, in their words. Pick three that fit wh
 | Inbound leads enriched, scored and routed automatically | `inbound-router` |
 | A cleaner, fuller CRM, or closed-lost deals to revive | `crm-manager` |
 | To send a finished list into a sequencer campaign | `outbound-launch` |
+| To load a file from disk into a Loopster table | `loopster-import` |
+| To run or re-run columns a table already has, priced first and capped | `loopster-run` |
+| To download a table, or one of its views, as a file | `loopster-export` |
+| To follow a run, read its results or stop it | `loopster-runs-watch` |
+| To understand an error from a Loopster tool, or a `loopster` command that exited non-zero | `loopster-errors` |
 
 Plays chain. A typical run goes `prospect-list` or `signal-outbound`, then `contact-finder`, then `outbound-launch`. Say which step comes next when one finishes.
 
@@ -3419,23 +3642,333 @@ If the request fits none of these, choose the Loopster surface with `references/
 - Help Center: start at the home page, help.loopster.ai.
 - For a product problem, offer to send it to the Loopster team with `send_feedback`, as house rules, section 12 says: ask first, show the message, and never include secrets or personal data.
 
+## loopster-errors
+
+Read a Loopster error and decide what to do next, for the Loopster tools (the answer's code and HTTP status) and for the loopster command line (error.code on stderr and the exit codes 0 to 7). Use when the user asks what a Loopster error or exit code means or what to do about it, for example "my loopster command exited 7", "what does cost_cap_exceeded mean" or "what does this error mean". A missing tool, a 401 or 403, or exit 3 go to loopster-setup first.
+
+# Read a Loopster error
+
+Act on the error code first; the HTTP status or the exit code is the fallback when there is no code. Before anything is sent again that could spend or write, the house rules apply (`references/house-rules.md`, section 4: never start paid work without a price and a yes). A job's own skill wins over this general table: the `loopster-import` skill for an import, the `loopster-export` skill for a download, the `loopster-run` skill for a run.
+
+## Where the error is
+
+- **Loopster tools:** the answer carries `code` and the HTTP status.
+- **Command line:** one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code. Read `code` first, then the exit code, `hint` and `details`. On success, an ordinary command's stdout holds `{"data":...}` (`loopster schema`, `--help --json` and `--version` print their answer bare, and `loopster runs watch` prints progress lines before the final `{"data":...}`). The command line writes `[redacted]` in place of a key in its errors, so there is nothing to scrub.
+- A cell can be complete and empty: say "not found", not "failed".
+
+## Exit codes (command line)
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | ok | Read `data`. |
+| 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never for an import (`import_failed`, the `loopster-import` skill). |
+| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build does not have: read `loopster schema` (`references/chat-or-command-line.md`, section 2). |
+| 3 | not signed in, or not allowed (a 401 or 403 that is not a spend code) | The `loopster-setup` skill; a role may be missing. |
+| 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again. To make fewer calls from then on, follow the `fewer-requests` skill. |
+| 5 | network, a timeout, or a wait that ran out | The work may have started. Check it first (below); resend a write only with its printed key. Never re-run an import. An export: check it by its printed id, and when none was printed, ask the user before you run it again (the `loopster-export` skill). |
+| 6 | not found (a 404) | Check the id. |
+| 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed. The code says which; ask the user. |
+
+Exit 7 has several causes: read the code before you answer.
+
+## Cost and approval: nothing ran or changed
+
+| Code | What to do |
+|---|---|
+| `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
+| `cost_cap_unpriced_columns` | A column has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
+| `approval_required` | The command waits for the user's yes to a price or a change (a run, an insert or an edit on an Auto-run table, a schedule). Ask in the chat. Never add the flag the hint names on your own (house rules, section 4d). |
+| `confirmation_required` | A delete, a publish, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
+| `not_confirmed` | The user said no at the terminal. Stop. |
+| `no_estimate` | The action has no up-front price. Ask; `--max-cost` with `--allow-unpriced` only after the user's yes. |
+| `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
+| `daily_cogs_limit` | A daily safety limit, reset at midnight UTC. Wait; topping up does not lift it. |
+| `workspace_limit` | A limit of the workspace. Stop and tell the user. |
+| `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (Settings → Loopster API) or their own sign-in. |
+| `spend_limit_raise_in_app` | A spend limit is raised or removed only in the Loopster app, by the user. Never raise one. |
+| `trial_limit`, `trial_expired` | The account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
+## Timeouts and the network: the outcome is unknown
+
+| Code | What to do |
+|---|---|
+| `wait_timeout` | The wait ran out (exit 5) and the work goes on. Check it by the id in `details` (`loopster runs get <run>`, or the job or export read the `loopster-import` and `loopster-export` skills give), then watch it again. Never start it again. |
+| `timeout` | A request got no answer in time (exit 5). It may have been applied: check before anything is sent again, and resend a write only with its printed key, `error.details.idempotencyKey`. A run whose start timed out printed no run id: look for it in `loopster runs list`. |
+| `maintenance` | Loopster is down for maintenance (exit 5). Wait (`details.retryAfter` when it is given), then try again. |
+| `update_unavailable` | `loopster update` could not ask npm for the newest version (exit 5). Check the connection and try again; nothing was started. |
+
+## Nothing started
+
+| Code | What to do |
+|---|---|
+| `nothing_started` | A 503 (exit 1): nothing ran or was charged. Send the same request again after `Retry-After`, with the same idempotency key. |
+| `nothing_started_internal` | A 500 (exit 1): nothing started, but trying again now will likely fail the same way. Tell the user and try later. |
+| `details.nothingStored` is true | A row write stored nothing. Send it again with the same idempotency key. |
+
+## Sign-in
+
+All exit 3 unless the row says otherwise. Each goes back to the `loopster-setup` skill for the sign-in itself.
+
+| Code | What to do |
+|---|---|
+| `not_signed_in` | No key and no saved sign-in for this profile. Sign in. |
+| `session_expired` | A browser or code sign-in expired or was revoked. Sign in again (`loopster login`, or `loopster login --device`). |
+| `sign_in_refused` | The sign-in was denied in the browser. Ask the user, then start again. |
+| `sign_in_timeout` | No answer from the browser within 5 minutes, or the short code expired (about 10 minutes). Start again; a device sign-in shows a new code. |
+| `credentials_file_open` | The saved credentials file can be read by other users, so it is not used. The user runs `chmod 600` on the file the message names, and replaces the keys in it if others could have read them. |
+| `invalid_api_key` | The key is wrong or revoked. The user creates a new one under Settings → Loopster API. |
+| `key_expired` | The key passed its end date. The user creates a new one. |
+| `oauth_failed` | Read the code before the exit: exit 3 when the browser or the code check failed after the user acted (sign in again); exit 1 when the sign-in server answered wrongly (try later, or use a key). |
+| `oauth_unavailable` | Exit 1: this server offers no such sign-in. Use the other kind of sign-in, or a key. |
+
+## Other codes
+
+| Code or status | What to do |
+|---|---|
+| 400 | Read the message, fix the request, and never resend it unchanged. |
+| 409 | A state problem: read the code, for example `sandbox_required`, `no_outputs` or an idempotency code. |
+| 413 `too_many_rows` | One insert takes at most 25,000 rows: send batches of 10,000 or fewer. |
+| 422 | As house rules, section 11 has it. |
+| 429, `search_concurrency` | Wait `Retry-After` (`details.retryAfter`). A workspace runs at most 4 searches at once. To make fewer calls from then on, follow the `fewer-requests` skill. |
+| `api_url_not_pinned` | Exit 2: LOOPSTER_API_URL names another address than the one the saved sign-in was made for. Ask the user which API they mean (`references/chat-or-command-line.md`, section 1). |
+| `upload_failed`, `import_failed` | The `loopster-import` skill. |
+| `file_exists`, `download_failed`, `export_failed` | The `loopster-export` skill. |
+| any other code | An API code the command line prints as it comes: read `message` and `hint`, and act on the exit code. |
+
+Every command, flag, output and exit code, as JSON: `loopster schema`, or a group's help, such as `loopster rows --help --json`.
+
+## loopster-export
+
+Download a Loopster table, or what one of its views shows, as a CSV or JSONL file, through the Loopster tools (export_table, get_export) or the loopster command line (loopster export). Use when the user wants a table's data in a file or a download link, for example "download my Leads table to leads.csv" or "save my table as CSV".
+
+# Download a table
+
+Exporting costs nothing on either surface, and starts nothing. The house rules still apply to the file (`references/house-rules.md`, section 10). Pick the surface with `references/chat-or-command-line.md`: a file on disk is a reason to use the command line when it is there.
+
+## Command line
+
+```sh
+loopster export <table> --format csv --out leads.csv
+loopster export <table> --format jsonl --view <view> --out leads.jsonl
+```
+
+- `--out` waits for the export, writes `<file>.part` and moves it into place once complete.
+- An existing file is never overwritten unless you pass `--force`. Ask the user before you add it (exit 2, `file_exists`, means the file is there and nothing was written).
+- `csv` is the app's own format; `jsonl` is one JSON object per row, with its `_row_id`. `--view <id>` exports what one view shows.
+- Without `--out`, add `--wait` to get a download link in `data.resultUrl`, valid for an hour.
+
+## Loopster tools
+
+`export_table` (`format: "csv"` or `"jsonl"`, `viewId` for a view), then poll `get_export` until `status` is `complete`, then download `resultUrl`, following its redirect. The link lasts up to an hour; call `get_export` again for a fresh one. When you cannot download a file, page `list_rows` instead (house rules, section 10).
+
+## Never start a second export by accident
+
+20 exports an hour, on both surfaces. `loopster export` sends no idempotency key, so running it again starts a second export.
+
+- **After exit 5 or `wait_timeout`,** when an export id was printed (`details.exportId`), check that export instead of starting another:
+
+```sh
+loopster api GET /v1/exports/<exportId>
+```
+
+- When no id was printed, ask the user before you run the export again.
+- `download_failed` (exit 1): the file could not be fetched. Ask before a new export; on the Loopster tools, `get_export` gives a fresh link for the same export.
+- `export_failed` (exit 1): the export itself failed. Read the message. Other errors: the `loopster-errors` skill.
+
+## loopster-import
+
+Load a CSV, NDJSON or JSONL file into a Loopster table, through the Loopster tools (create_upload_link, import_file, insert_rows) or the loopster command line (loopster import, loopster rows insert). Use when the user wants the rows of a file on disk in a Loopster table, for example "load this CSV into a new table" or "import leads.csv into my Leads table". Loading is free; to add data to the rows afterwards, use enrich-list.
+
+# Load a file into a table
+
+Loading a file is free and starts no enrichment. What runs on the rows afterwards follows the house rules (`references/house-rules.md`, sections 4 and 10b): never start paid work without a price and a yes. Pick the surface with `references/chat-or-command-line.md`: a file on disk is a reason to use the command line when it is there.
+
+## 1. A table to load into
+
+If there is no table yet, create one with Auto-run off, so nothing runs on the rows as they arrive (unless the user wants Auto-run):
+
+- **Loopster tools:** `create_table` with `autoplay: false`.
+- **Command line:** `loopster tables create "Leads" --no-autoplay`, and note `data.table.id`.
+
+## 2. Load it
+
+**Command line**, a whole file (`.csv`, `.ndjson` or `.jsonl`, up to 50 MB):
+
+```sh
+loopster import <table> leads.csv --wait
+```
+
+- It uploads the file, imports it as the app does (the table's row limit and auto-dedupe apply) and, with `--wait`, follows the job to its end (up to 2 hours, or `--wait <seconds>`).
+- Columns are matched by name, and a key that matches no column gets a new column. There is no mapping and no skip: to choose columns, use the Loopster tools' `import_file` below.
+- A CSV with a title or notes above its column names: `--header-row <n>` names the row the names are on (1 to 10).
+- 20 imports an hour.
+
+**Command line**, up to 25,000 rows and 4 MB as one insert that is safe to retry:
+
+```sh
+loopster rows insert <table> --input leads.csv
+```
+
+- It carries an idempotency key: `data.idempotencyKey` on stdout when it worked, and `error.details.idempotencyKey` on stderr when it failed or timed out. After a timeout, run it again with `--idempotency-key <key>`, so the rows go in once.
+- A larger file goes through an import by itself: no idempotency key, and no Auto-run work.
+- On an Auto-run table the insert is priced first and asks (house rules, section 4d).
+
+**Loopster tools:**
+- Into an existing table, check Auto-run first (`get_table`). With Auto-run on, `insert_rows` starts paid work on every row it adds: price it with `estimate_trigger_cost` and get the user's yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`) (house rules, section 4, step 1). An import (`import_file`) starts nothing.
+- Up to about 10,000 rows: `insert_rows`, in batches of 10,000 or fewer. Check `ignoredKeys`.
+- More, or a file on disk: `create_upload_link` (with `format`), `PUT` the file to `uploadUrl` within two hours, then `import_file` with the `fileId` and a `mapping` (each key to a column, or skip) or `createColumnsFromKeys: false`, then poll `get_job` until it is `complete` or `failed`.
+- A chat-only agent that cannot `PUT` a file: ask the user to import it in the Loopster app, or to run `loopster import` themselves.
+
+## 3. Never import one file twice
+
+An import has no idempotency key: running it again imports the file again.
+
+- **After a timeout or exit 5,** never run the import again. When a job id was printed (a wait that ran out, `wait_timeout`, gives it in `details`), check the job:
+
+```sh
+loopster api GET /v1/jobs/<jobId>
+```
+
+- When no id was printed (exit 5 during the upload or the start), read the table (`loopster tables get <table>`, or its rows in the app) for rows that already arrived, and ask the user before any second import.
+- `import_failed` (exit 1): the job ran and failed. Read the message; never run it again as is, and never treat it as "retry once".
+- `upload_failed` (exit 1): the upload was refused before any job started, so nothing was imported. Its hint says to run the command again: do that once.
+- On the Loopster tools, poll `get_job` with the job's id; a `fileId` imports once.
+
+## 4. Report
+
+Tell the user how many rows went in: auto-dedupe and the table's row limit can keep some out. Then offer what comes next (enrich-list for more data, or the play the user is on). Errors not covered here: the `loopster-errors` skill.
+
+## loopster-run
+
+Run the columns of a Loopster table that is already set up, priced first and started under a cost cap, through the Loopster tools (estimate_trigger_cost, then trigger_rows) or the loopster command line (loopster run, priced with a dry run, then started under a cap). Use when the user wants to run, re-run or price columns on rows of an existing table, for example "run the columns of my Leads table on these 10 rows" or "what will this run cost". To add data to a list or a table that has no such columns yet, use enrich-list.
+
+# Run a table's columns, priced first
+
+This runs columns a table already has. It spends from the wallet, so the house rules apply in full: price, ask, cap, run, report, the big-spend question and one row, then ten, then all (`references/house-rules.md`, sections 4, 4c, 4d and 5). Never start paid work without a price and a yes.
+
+Pick the surface with `references/chat-or-command-line.md` and keep it for the whole run.
+
+## 1. Price it (starts nothing)
+
+Name the rows and the columns. Without them a run takes every row, and every column. Leave them out only when the user said all rows and all columns.
+
+- **Loopster tools:** `estimate_trigger_cost` with the exact `rowIds` and `columnIds` you will run (and `force: true` to price a forced re-run). Read `maxCostUsd` and `perColumn`.
+- **Command line:**
+
+```sh
+loopster run <table> --rows <row,row> --columns <column,column> --dry-run
+```
+
+A `run-function` column is quoted from its Function: `costEstimate.maxUsdPerRun` from `get_function` (`loopster functions get <function>`) times the rows, plus any usage-priced step measured on 10 rows.
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
+## 2. Ask
+
+Show the user the rows, the columns, the ceiling and what it buys, and end with the pricing sentence. A big spend gets its own question, in the words of house rules, section 4c. Start with one row, then ten.
+
+## 3. Start it under a cap of at most what they agreed
+
+- **Loopster tools:** `trigger_rows` with the same `rowIds` and `columnIds`, `maxCostUsd` at the agreed amount and an `idempotencyKey`. Compare `triggeredCount` with the rows you sent.
+- **Command line:**
+
+```sh
+loopster run <table> --rows <row,row> --columns <column,column> --max-cost <USD> --wait
+```
+
+- `--max-cost` (and `maxCostUsd`) is a check before the start, not a limit on spend: the API refuses a run whose estimated maximum is higher. The workspace spend limit bounds what is actually spent. AI columns can cost up to about 4 times their estimate, so measure a few rows before you quote the rest.
+- `--max-cost` takes dollars above zero. A run priced at exactly $0, with no unpriced column, starts with no flag; `--max-cost 0` is refused (exit 2). Never pass `--dry-run` and `--max-cost` together.
+- A column with no up-front price is refused unless you add `--allow-unpriced` (`allowUnpriced`). Only add it when the user said so: those columns are then not checked against the cap.
+- With neither flag, the command line asks `[y/N]` at a terminal. Never answer it yourself: ask in the chat, then run it with `--max-cost` at the agreed amount. In a script it exits 7 with the estimate in `details`, and nothing runs.
+- **Exit 7 means nothing ran:** the run needs the user's yes, or a higher cap. The price is in the error's `details`. Ask the user; never raise the cap on your own (the `loopster-errors` skill has each code).
+- **After a timeout or exit 5,** check first. A `--wait` that ran out (`wait_timeout`) printed the run's id in `details.runId`: the run goes on, so read it with `loopster runs get <run>` and watch it again; never start it again. When the start itself timed out (`timeout`), no run id was printed: look for it in `loopster runs list`, or re-run only with the printed key, `--idempotency-key <key>` (after a failure the key is in the error on stderr, `error.details.idempotencyKey`), so it starts at most once. A new run of the command makes a new key. On the Loopster tools, resend with the same `idempotencyKey`.
+- Never use `loopster api` to start a run: it sends what it is given with no price check and no question.
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
+## 4. Follow it and report
+
+`--wait` follows the run to its end (up to 2 hours, or `--wait <seconds>`). The `loopster-runs-watch` skill reads the run and its results, on either surface. Then report the real spend (`get_wallet` `consumedUsd` before and after, or `loopster usage`), not the estimate.
+
+To stop a run: `cancel_run` or `loopster runs cancel <run>`. A cancel is not a refund: what finished stays and is charged.
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
+## More
+
+- A Function on a list of inputs, or one capability: `loopster functions run` and `loopster capabilities run` price and cap the same way, with the differences in house rules, section 4d. A Function's list still runs 100 inputs at a time, with the real cost read after each call (house rules, section 5).
+- Every flag of `loopster run`: `loopster schema`.
+
+## loopster-runs-watch
+
+Follow a Loopster run to its end, check how one is going, read its results or stop it, through the Loopster tools (get_run, list_run_items, cancel_run) or the loopster command line (loopster runs watch, get, items and cancel). Use when the user asks about a run, for example "how is my run going", "is it done yet", "show me the run's results" or "stop that run".
+
+# Follow a run
+
+Reading a run is free. Starting one is not: never start a run again to see how it is going. The house rules say how to read results (`references/house-rules.md`, section 9). Follow a run on the surface that started it (`references/chat-or-command-line.md`, section 3).
+
+## Command line
+
+```sh
+loopster runs get <run>                  # its status and cell counts, now
+loopster runs watch <run>                # follow it to the end
+loopster runs items <run> --limit 100    # its rows' results, a page at a time
+```
+
+- `watch` reads the run every 3 seconds. In JSON it prints one line `{"event":"progress","data":{...}}` each time the status or the counts change, then the final run as `{"data":{...}}`: read the last line for the outcome.
+- `watch` gives up after 2 hours (or `--wait <seconds>`) with exit 5, `wait_timeout`, and the run still going: watch it again; never start it again.
+- `items` reads at most 100 a page; the next page is `--cursor <data.nextCursor>`.
+- Whole-table progress, Auto-run work included: `loopster tables status <table>`. The workspace's runs, newest first: `loopster runs list`.
+- A Function run's items name its rows and their states, not its outputs: read each one with `loopster functions get-run <function> <row>`.
+
+## Loopster tools
+
+Poll `get_run` with the `runId` until `status` is not `running`. Then read `list_run_items`, up to 100 a page, following `nextCursor` until none comes back; for a table run, read the cells with `list_rows`. Whole-table progress: `get_status`. A Function run: `get_function_run` (house rules, section 9).
+
+## The outcome
+
+- A run ends as `complete`, `completed_with_errors` or `stopped`.
+- Read each item's output, not only its status: an item can be complete with an output that says nothing was found. Say "not found", not "failed".
+- Save each batch's results to a file before the next batch of the same action: only the newest 1,000 results are kept (house rules, section 10).
+
+## Stopping a run
+
+`cancel_run` or `loopster runs cancel <run>` stops one run's queued and running cells. `stop_run` or `loopster tables stop <table>` stops everything on a table, Auto-run work included; on the Loopster tools, turn Auto-run off first, or the work starts again. A cancel is not a refund: what finished stays and is charged. Ask the user before you stop a run they started.
+
+Errors while reading: the `loopster-errors` skill.
+
 ## loopster-setup
 
-Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or any MCP-capable AI tool, confirm the connection works, and get a first free result in about two minutes. Use when the user says "set up Loopster", "connect Loopster", "install the Loopster MCP", "Loopster isn't working", "sign in to Loopster", or when a Loopster tool is missing or answers 401/403.
+Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or any MCP-capable AI tool, or sign the loopster command line in (a browser, a short code on a machine without one, or an API key), confirm it works, and get a first free result in about two minutes. Use when the user says "set up Loopster", "connect Loopster", "install the Loopster MCP", "Loopster isn't working", "sign in to Loopster" or "sign the loopster CLI in", when a Loopster tool is missing or answers 401/403, or when a loopster command exits 3.
 
 # Set up Loopster
 
 ## What you get
 
-Loopster connected to this AI tool, a quick check of what the workspace holds, and one free result, so the user can start a real play straight away.
+Loopster connected to this AI tool, or the `loopster` command line signed in, or both; a quick check of what the workspace holds; and one free result, so the user can start a real play straight away. `references/chat-or-command-line.md` says which surface to use for a job; this skill sets up either one.
 
 ## Step 1: Is Loopster already connected?
 
-Call `get_wallet`.
+**Loopster tools:** call `get_wallet`.
 
 - **It answers:** Loopster is connected. Go to Step 3.
 - **The tool does not exist:** the MCP server is not set up. Go to Step 2.
 - **401 or 403:** the server is set up but not signed in, or the key is wrong. Go to Step 2 and sign in again, or replace the key.
+
+**Command line** (when you have a shell, and the user wants it or there are no Loopster tools):
+
+```sh
+loopster --version
+loopster whoami
+```
+
+- `loopster --version` fails: the command line is not installed. Offer the install line in `references/chat-or-command-line.md`, section 2.
+- `loopster whoami` exits 0: signed in. It names the workspace, the role and whether it can spend (`canSpend`); tell the user the workspace. Go to Step 3.
+- Exit 3: not signed in, or the key is wrong or expired. Go to Step 2b.
+- Exit 5: app.loopster.ai cannot be reached from this shell. Use the Loopster tools instead, and say why.
+- Never use `loopster auth status` as the check: it sends no key to the API, and says signed in even for a revoked key.
 
 ## Step 2: Connect
 
@@ -3454,6 +3987,50 @@ OAuth sign-in connects the workspace chosen in the browser. To work in another w
 
 After connecting, some tools need a restart before the new tools appear. Then call `get_wallet` again.
 
+## Step 2b: Sign the command line in
+
+Never print, echo or log a key, never write one into a file you create, never put one on the command line (`--token` shows it in the process list), and never ask the user to paste one into the chat. Pick one way:
+
+**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from Settings → Loopster API (Editor to build and run; Member reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. Before the first command, run `loopster auth status` and check the API it names is the one the user means: a key in the environment goes wherever LOOPSTER_API_URL points.
+
+**Save a key for later runs,** read from stdin, once LOOPSTER_API_KEY is set (or the user types it at the hidden prompt, in their own terminal):
+
+```sh
+printf %s "$LOOPSTER_API_KEY" | loopster login --with-key
+```
+
+**A person at a browser on this machine:**
+
+```sh
+loopster login
+```
+
+It opens Loopster's sign-in page and waits up to 5 minutes for the answer, on 127.0.0.1. It cannot finish on a remote machine or in a container: use a short code or a key there.
+
+**A short code, approved in a browser on any device** (a server, a container, SSH):
+
+```sh
+loopster login --device > loopster-login.txt 2>&1 &
+```
+
+- It prints an address and a code like `ABCD-EFGH`, then waits until someone approves it, or until the code expires (about 10 minutes; then exit 3, `sign_in_timeout`).
+- Run it in the background, as above (the trailing `&`, or your tool's own way to run a command in the background), with its output sent to the file. A command in the foreground hands nothing back until it ends, which is after the approval or after the code expired, so never run it in the foreground and wait. While it waits, read the address and the code from `loopster-login.txt` and tell the user both in the chat at once.
+- Then check every so often with `loopster whoami`, or wait for the background command to end. A foreground shell has its own time limit (often 2 minutes) that kills the command while the code still lives, and a background command can be cancelled at the end of your turn. So when the command is gone and `loopster whoami` still exits 3 after the user says they approved, run `loopster login --device` again and show the NEW code: the old one is dead.
+- If you cannot read a running command's output, say so, and use a key or the Loopster tools instead. Never start a device sign-in without showing the code.
+- Never combine `--device` and `--with-key` (exit 2).
+
+Anyone in the workspace can approve a browser or code sign-in, and the command line can then do what their role allows.
+
+**Where it is saved, and where it cannot be.** `loopster login`, `loopster login --device` and `loopster login --with-key` save to `$XDG_CONFIG_HOME/loopster/credentials.json` (or `~/.config/loopster/credentials.json`), pinned to the API address it was made for. Where the home folder is read-only (a Claude Code or Codex sandbox, a CI container), or app.loopster.ai cannot be reached (exit 5), no sign-in can finish: say "the command line cannot sign in or save credentials in this sandbox", then use the Loopster tools, or ask the user to set LOOPSTER_API_KEY in the environment. Never look for another place to keep a key.
+
+**Profiles.** `--profile <name>` (or LOOPSTER_PROFILE) keeps several sign-ins, one per workspace or API.
+
+**Signing out.** `loopster logout` forgets the sign-in here. A browser or code sign-in is also ended on the server when the server answers (`revoked: true`). When it does not answer, or the sign-in was saved by an older build, it is only forgotten (`revoked: false`, with a note): the user ends it in Loopster, under Settings → Loopster API → Connected agents. A saved key is only forgotten: the user revokes it under Settings → Loopster API.
+
+Then run `loopster whoami` again, and go to Step 3.
+
+**Copies of the old command-line skills.** A user who copied the command line's own skills by hand (into `~/.claude/skills`, a project's `.claude/skills`, an `AGENTS.md` line or a Cursor rule) now has them in this plugin too: tell them to remove those copies, so each skill is loaded once. Nothing else on their machine checks for duplicates.
+
 ## Step 3: Look around (free)
 
 Run these five calls in parallel, then summarize in a few lines:
@@ -3466,7 +4043,9 @@ Run these five calls in parallel, then summarize in a few lines:
 | `list_tables` with `pageSize: 5` | The 5 newest tables. If a `nextCursor` comes back, there are more: say "more than 5" unless the answer gives a total |
 | `list_functions` | How many reusable Functions exist, and their titles (for example Find work email · Loopster skill) |
 
-Also read the "Functions" section of `loopster-context.md` (working folder, then `~/.loopster/context.md`) if there is one. `list_functions` shows only published Functions that are open to agents, so call `get_function` on each id in the file that it does not show:
+On the command line, the same five, each free: `loopster wallet`, `loopster connections list`, `loopster contexts list`, `loopster tables list --page-size 5` and `loopster functions list` (it shows the same Functions `list_functions` does).
+
+Also read the "Functions" section of `loopster-context.md` (working folder, then `~/.loopster/context.md`) if there is one; a missing file is not an error. `list_functions` shows only published Functions that are open to agents, so call `get_function` (`loopster functions get <function>`) on each id in the file that it does not show:
 
 - It answers: report it as a draft, or published but not open to agents.
 - It fails: say the file is out of date.
@@ -3482,6 +4061,15 @@ Ask for the user's company website, or use the domain of their email if you know
 - `run_capability` with `templateId: "loopster-data-enrich-company"`, `inputs: [{"domain": "<their domain>"}]` and `maxCostUsd: 0`.
 - Use a capability here, not a Function or a table: it is a one-off connection check, it is free, and there is nothing to keep.
 - Poll `get_run`, then read `list_run_items`. Parse `output` as JSON.
+- On the command line, the same lookup is free and starts with no cap flag (`--max-cost 0` is refused). A priced action would ask `[y/N]` at a terminal, or exit 7 with its price in a script; never answer the question yourself, and pass its cap only after the user's yes (house rules, section 4d):
+
+```sh
+loopster capabilities run loopster-data-enrich-company --data '{"domain":"<their domain>"}' --wait
+loopster runs items <run>
+```
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
 - Show name, industry, employee range and location. If `found` is false, say Loopster Data has no record for that domain and try a well-known domain instead.
 
 ## Step 5: Offer the next play
@@ -3496,6 +4084,8 @@ If there is no `loopster-context.md` yet, offer `gtm-context` first (about five 
 
 Anything the user will run again belongs in a Function. A table is only for rows that must live in Loopster, a push to a CRM, sequencer or Slack, a schedule or webhook, more than about 25 results to keep, or a step a Function can't take (`references/house-rules.md`, section 7). The `loopster` skill lists every play.
 
+Once a play has run, the command line's commands for each job are in its own skill: `loopster-import` (load a file), `loopster-run` (run columns, priced first), `loopster-export` (download), `loopster-runs-watch` (follow a run) and `loopster-errors` (any error or exit code).
+
 ## If something goes wrong
 
 - **The browser sign-in never opens:** copy the sign-in link the tool prints and open it by hand. In a remote or headless environment, use an API key instead.
@@ -3503,6 +4093,8 @@ Anything the user will run again belongs in a Function. A table is only for rows
 - **401 with `key_expired`:** the key passed its end date. Create a new one.
 - **The wrong workspace's data shows up:** sign in again and pick the right workspace, or use that workspace's key.
 - **Tools still missing after connecting:** restart the AI tool, then check its MCP list shows `loopster` as connected.
+- **A command exits 3** (`not_signed_in`, `session_expired`, `invalid_api_key`, `key_expired`): sign in again (Step 2b). Every other code: the `loopster-errors` skill.
+- **A command prints that the API is "not production":** LOOPSTER_API_URL or `--api-url` points elsewhere. Tell the user, and ask before going on.
 
 ## Learn more
 
@@ -3531,7 +4123,7 @@ Then run `/mcp`, choose the Loopster server, and sign in in the browser.
 claude mcp add --transport http loopster https://app.loopster.ai/api/mcp
 ```
 
-Then run `/mcp` to sign in. To use a key instead, add `--header "Authorization: Bearer $LOOPSTER_API_KEY"` to the same command, with the key in an environment variable.
+Then run `/mcp` to sign in. To use a key instead, the user adds an `Authorization: Bearer` header holding their key to that same command and runs it in their own terminal, not through you: a command that carries the key, or reads it from a variable, leaves it in the process list, the shell history and a plain-text config. Never run it for them, and never ask for the key in the chat.
 
 ## Codex
 

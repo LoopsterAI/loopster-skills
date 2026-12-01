@@ -4,7 +4,7 @@ description: Turn your happiest customers' people into pipeline. Finds customer 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.1.0"
+  version: "0.80.40"
 ---
 
 # Champion tracker

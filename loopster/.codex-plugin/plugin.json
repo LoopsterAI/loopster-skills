@@ -1,7 +1,7 @@
 {
   "name": "loopster",
-  "version": "0.3.0",
-  "description": "Run real go-to-market plays with Loopster from your AI agent: build lists, find contacts, route inbound, clean your CRM and launch outbound.",
+  "version": "0.80.40",
+  "description": "Run real go-to-market plays with Loopster from your AI agent, through the Loopster tools or the loopster command line: build lists, find contacts, route inbound, clean your CRM, launch outbound, and load, run and export tables.",
   "author": {
     "name": "Loopster"
   },
@@ -9,7 +9,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Loopster",
-    "shortDescription": "GTM plays with Loopster"
+    "shortDescription": "GTM plays with Loopster, in chat or the CLI"
   },
   "license": "MIT"
 }
