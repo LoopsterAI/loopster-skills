@@ -6,7 +6,7 @@ Loopster has two surfaces that reach the same API: the Loopster tools in the cha
 
 Check with a call that reaches the API, never by reading a setting or a variable:
 
-- **Chat tools:** a Loopster tool answers (`get_wallet`, the first step of the `loopster-setup` skill). It gives the balance, the plan and the spend limit, and names no workspace.
+- **Chat tools:** a Loopster tool answers (`get_wallet`, the first step of the `loopster-setup` skill). It gives the workspace (`workspace.id`, `name`, `slug`), the balance, the plan and the spend limit.
 - **Command line:** `loopster whoami` exits 0. It names the workspace, the role and whether this sign-in can spend (`canSpend`). `loopster auth status` sends no key to the API and says "signed in" for any saved or environment key, even a revoked one, so it never counts as signed in.
 - **Neither, or a refusal:** a missing Loopster tool, a 401 or 403 from one, or exit 3 from a command all go to the `loopster-setup` skill.
 
@@ -17,7 +17,7 @@ How each one signs in:
 - When the chat tools were set up with LOOPSTER_API_KEY, the command line may use that same key, and it wins over a saved profile without saying so.
 - On both surfaces: never print, echo or log a key, never write one into a file you create, and never ask the user to paste one into the chat. The user puts it in the tool's secret settings or the environment; whether it works is what `loopster whoami` or a Loopster tool answers, never a test of the variable itself (an agent started from an app may not see the user's shell variables).
 
-**Which workspace.** Never say that the two surfaces are in the same workspace: `get_wallet` names none, so they cannot be compared. Tell the user the workspace `loopster whoami` names, and when it matters (before a run, a spend or a write) ask which workspace they mean. Read `whoami` before you offer a run or a spend: anyone in the workspace can approve a sign-in, and it can do only what that person's role allows (a Viewer or a Member reads; an Editor builds and runs).
+**Which workspace.** Never assume that the two surfaces are in the same workspace: `get_wallet` and `loopster whoami` both name theirs (`workspace.id`, `name`, `slug`). Before a run, a spend or a write, tell the user the workspace by name, and when both surfaces are signed in, compare the two `workspace.id` values: when they differ, say so and ask which workspace the user means. Read `whoami` before you offer a run or a spend: anyone in the workspace can approve a sign-in, and it can do only what that person's role allows (a Viewer or a Member reads; an Editor builds and runs).
 
 **Which address.** Both default to app.loopster.ai (the command line to `https://app.loopster.ai/api`), but LOOPSTER_API_URL or `--api-url` points the command line elsewhere, so the default is not a fact.
 
@@ -27,17 +27,17 @@ How each one signs in:
 
 ## 2. Getting the command line
 
-The command line is the npm package `@lpstr/cli` (Node.js 20 or later), published as a preview under the `next` tag:
+The command line is the npm package `@lpstr/cli` (Node.js 20 or later):
 
 ```sh
-npm install -g @lpstr/cli@next
+npm install -g @lpstr/cli
 loopster --version
 ```
 
 On a machine without Node, a release of the command line on GitHub may carry a standalone binary (its release notes say "Standalone binaries"). Check its sha256 against the release's SHA256SUMS before running it. A binary does not update through npm: download the newer release's file.
 
 - Before the first command, run `loopster --version`, so you know which build you have.
-- When a command or a flag a skill shows is refused with exit 2, read what this build takes: `loopster schema`, or a command group's help as JSON, such as `loopster rows --help --json`. The installed build may be older than the skill. Offer the user the install line above to update. `loopster update` runs npm itself and asks first (a script needs `--yes`, else exit 7): run it only after the user's yes. No skill states a lowest version.
+- The command line reads one list of flags for every command, so a flag the command does not use is ignored without a word, not refused. Before you rely on a flag, check that the command lists it: its group's help as JSON (for the `rows` group, `loopster rows --help --json`) or `loopster schema`. A flag is refused (exit 2, `usage`) only when the command line has it nowhere, and a command only when it does not exist: then the installed build may be older than the skill. Offer the user the install line above to update. `loopster update` runs npm itself and asks first (a script needs `--yes`, else exit 7): run it only after the user's yes. No skill states a lowest version.
 - The command line cannot sign in or save credentials where the home folder is read-only (a Claude Code or Codex sandbox, a CI container) or app.loopster.ai cannot be reached (exit 5): say so in those words, then use the chat tools, or ask the user to set LOOPSTER_API_KEY in the environment, which is read and never saved. Never look for another place to keep a key.
 
 ## 3. Pick one surface, and keep it
@@ -88,7 +88,7 @@ Spending differences are in house rules, section 4d. Everything else that differ
 
 **Downloading.** `loopster export` is free, takes `--format csv` or `jsonl` (each line carries `_row_id`) and `--view <id>` for what one view shows. With `--out <file>` it writes `<file>.part` and moves it into place once complete, and never overwrites an existing file unless `--force`: ask the user before you add it. Without `--out`, add `--wait` to get a link in `data.resultUrl`, valid for an hour. The chat tools give `resultUrl` the same way through `get_export`. 20 exports an hour on both.
 
-**Answers.** On the command line, stdout is JSON when it is not a terminal (or with `--json`): `{"data":...}` for an ordinary command, and `{"workspace":{"id"},"data":...}` only for a command that reports one. `loopster schema` and `--help --json` print the schema document bare, `--version` prints the bare version, and `loopster runs watch` prints progress lines before the final `{"data":...}`. An error is one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code says what kind (the `loopster-errors` skill).
+**Answers.** On the command line, stdout is JSON when it is not a terminal (or with `--json`): `{"workspace":{"id"},"data":...}` for nearly every command that calls the API (the workspace the API's answer named), and `{"data":...}` for the rest. `loopster schema` and `--help --json` print the schema document bare, `--version` prints the bare version, and `loopster runs watch` prints progress lines before the final `{"data":...}`. An error is one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code says what kind (the `loopster-errors` skill).
 
 **Paid checks.** Email checks and professional-network steps run as a table column with `execution_mode: "managed"` unless the user's own account or a saved default exists. On the command line that is `loopster columns add <table> --template <id> --data <json>` with `execution_mode` in it, or `loopster capabilities run <template> --connection <id>` on the user's own account. Ask the user before saving a default account (house rules, section 6).
 

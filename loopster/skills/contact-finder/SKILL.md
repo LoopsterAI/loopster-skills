@@ -4,7 +4,7 @@ description: Find work emails, mobile numbers and personal emails for people you
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Contact finder
@@ -20,7 +20,7 @@ Read `references/house-rules.md`. Then:
 1. **Find the Functions first.** Look for **Find work email · Loopster skill**, **Find mobile phone · Loopster skill** and **Find personal email · Loopster skill** in the "Functions" section of `loopster-context.md`, then in `list_functions` (it shows only Functions that are published and open to agents; read any other id from the context file with `get_function`). Reuse what exists. Tell the user which ones exist and what a run costs.
 2. **What you have per person.** A LinkedIn URL is the best key, because the free route needs it. Otherwise you need first name, last name and company domain.
 3. **What they need:** work email (default), mobile, personal email, or more than one.
-4. **How many people,** and a spending cap. Suggest one from the price table in `references/routes.md`. `run_function` takes no `maxCostUsd`, so you hold the agreed amount yourself, with the batches in Step 2.
+4. **How many people,** and a spending cap. Suggest one from the price table in `references/routes.md`. `run_function` `maxCostUsd` checks only the estimate before the start, so you also hold the agreed amount yourself, with the batches in Step 2.
 5. **Do-not-contact:** if `loopster-context.md` names a do-not-contact table, drop anyone whose company domain or LinkedIn URL is on it before spending.
 
 ## The route (free first)
@@ -61,7 +61,7 @@ For a one-off lookup, or a provider no Function step can take, use `run_capabili
 3. **Run 1, then 10, then 100 at a time** (house rules, section 5).
    - Read `get_wallet` `consumedUsd` before and after each batch. Compare the change with that batch's quote (`maxUsdPerRun` × the inputs in the batch). Stop and ask the user if a batch costs more than 1.5 times its quote.
    - **Up to about 25 people, and the results are for you only:** use `run_function`.
-     - Send a list of inputs keyed by the input ids from `get_function`, plus an `idempotencyKey` per batch.
+     - Send a list of inputs keyed by the input ids from `get_function`, plus `maxCostUsd` at the batch's share and an `idempotencyKey` per batch.
      - Poll `get_run` with the batch `runId` until it is done.
      - Then call `get_function_run` once per person, passing `functionId` and that person's `rowId` as `runId`. Write each answer into the contacts CSV as you read it, next to its input row.
      - The output is `work_email` in the pack's recipe. A Function you reused may name it differently, so read the key with `get_function`. An empty answer, or JSON such as `{"found":false}`, means not found.
@@ -145,7 +145,7 @@ Use a table when the user wants the rows in Loopster, when you need results for 
    - Leave the optional `LinkedIn URL` input unmapped for the paid pass. Read one row's cell before you run 10.
 3. **Price and run.** Price the column from the Function: `get_function` `costEstimate.maxUsdPerRun` × the rows you will run. Use this figure for the quote and the big-spend check. Send `trigger_rows` with `rowIds`, `columnIds` and an `idempotencyKey`. Run 1 row, then 10, then 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Stop and ask if a batch costs more than 1.5 times its quote. Keep `autoplay` off while you build.
 4. **Read the result.** The cell holds a JSON object of the Function's outputs, each itself JSON text. Read one row's `work_email` value from the 1-row run first. If it is plain text, use it as it is. If it is JSON, use the field name you see there in the Formula or `path`. Pull the email into its own column with a Formula that parses twice, or a field reference whose `path` is `["work_email", "<field>"]`. `get_function` shows the output keys; `list_columns` does not. Then read the rows with `list_rows` and write the CSV.
-5. **Scheduled or Auto-run tables:** no free pass runs on new rows, so map the optional `LinkedIn URL` input in that column so the free step answers first, and add a Formula column that flags emails whose domain differs from the company domain as needs review. Price a month of firings (rows per firing × `maxUsdPerRun`, run 10 first), and if that is a big spend (house rules, section 4c), ask in that section's wording. A schedule re-runs every cell unless you send `cells: "empty"`, so send it and only new rows run. Create the schedule paused, and ask before you resume it (house rules, section 6).
+5. **Scheduled or Auto-run tables:** no free pass runs on new rows, so map the optional `LinkedIn URL` input in that column so the free step answers first, and add a Formula column that flags emails whose domain differs from the company domain as needs review. Price a month of firings (rows per firing × `maxUsdPerRun`, run 10 first), and if that is a big spend (house rules, section 4c), ask in that section's wording. Send `cells: "empty"` (the default; `cells: "all"` re-runs every cell), so a firing runs only empty cells: new rows, and old rows still empty. Create the schedule paused, and ask before you resume it (house rules, section 6).
 
 ## If something goes wrong
 

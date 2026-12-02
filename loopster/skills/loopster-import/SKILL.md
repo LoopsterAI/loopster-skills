@@ -4,7 +4,7 @@ description: Load a CSV, NDJSON or JSONL file into a Loopster table, through the
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Load a file into a table
@@ -42,7 +42,7 @@ loopster rows insert <table> --input leads.csv
 - On an Auto-run table the insert is priced first and asks (house rules, section 4d).
 
 **Loopster tools:**
-- Into an existing table, check Auto-run first (`get_table`). With Auto-run on, `insert_rows` starts paid work on every row it adds: price it with `estimate_trigger_cost` and get the user's yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`) (house rules, section 4, step 1). An import (`import_file`) starts nothing.
+- Into an existing table, check Auto-run first (`get_table`). With Auto-run on, `insert_rows` starts paid work on every row it adds: price it with `insert_rows` `dryRun: true` (it writes nothing), get the user's yes, and insert with `maxCostUsd` at the agreed amount; or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`) (house rules, section 4, step 1). An import (`import_file`) starts nothing.
 - Up to about 10,000 rows: `insert_rows`, in batches of 10,000 or fewer. Check `ignoredKeys`.
 - More, or a file on disk: `create_upload_link` (with `format`), `PUT` the file to `uploadUrl` within two hours, then `import_file` with the `fileId` and a `mapping` (each key to a column, or skip) or `createColumnsFromKeys: false`, then poll `get_job` until it is `complete` or `failed`.
 - A chat-only agent that cannot `PUT` a file: ask the user to import it in the Loopster app, or to run `loopster import` themselves.

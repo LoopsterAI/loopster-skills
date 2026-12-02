@@ -4,7 +4,7 @@ description: Write a short, sourced research brief on a few companies in one ste
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Company brief
@@ -16,7 +16,7 @@ One step: a short brief per company from web research. For data fields on a list
 1. **Free facts first:** `loopster-data-enrich-company` for every domain (free). The brief builds on these and doesn't pay to research what is already known.
 2. **Cheaper text before the web agent:** website text (`predict-leads-website-subpages`, see `references/data-routes.md`) plus an AI column without web search often answers "what they do, who they sell to". Offer it first.
 3. **AI web research** (`ai-web` as a column or capability) when the user wants news or depth. Prompt with fixed keys: `what_they_do`, `who_they_sell_to`, `products`, `size_and_location`, `recent_news` (with dates), `sources` (URLs). Say "unknown" rather than guess.
-4. **Cap and measure.** Up to 3 companies: the request covers the run, so run it with `maxCostUsd` and an `idempotencyKey`. More: run 3, read the real cost (`get_usage`), then ask for the rest with the measured figure.
+4. **Cap and measure.** Price 3 rows and get the user's yes, run them with `maxCostUsd` and an `idempotencyKey`, read the real cost (`get_usage`), then ask for the rest with the measured figure.
 5. **Show** each brief with its sources, and the real cost.
 
 ## Does not claim

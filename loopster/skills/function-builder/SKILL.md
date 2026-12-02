@@ -4,7 +4,7 @@ description: Turn a job someone repeats into a reusable Loopster Function, a one
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Function builder
@@ -79,6 +79,7 @@ A lookup that finds nothing still returns text such as `{"found":false}`, so a c
 - Show the user the contract the dry run returned (inputs, output keys, cost per run), and ask before the live publish. Publishing and opening to agents change what others can run, so each needs its own yes (house rules, sections 4b and 6).
 - After a yes, publish. Ask again before opening it to agents (`set_function_agent_access`). Then run it on **1 real sample** the user picks, show the outputs, then on 2 more.
   - Price the samples first (`costEstimate.maxUsdPerRun` × 3) and ask, with the pricing sentence.
+  - Price each call with `run_function` `dryRun: true` (it starts nothing), then run it with `maxCostUsd` at its share of what the user agreed and an `idempotencyKey` (house rules, section 4). `maxCostUsd` checks only the estimate before the start: AI steps can cost more.
   - Read each sample's outputs with `get_function_run`, and read `get_wallet` `consumedUsd` before and after each run.
 - Show the outputs and ask whether they're right. Fix prompts or settings in a new sandbox, then republish. Callers keep the old version until you publish again.
 
@@ -91,7 +92,8 @@ Why now · Loopster skill   (id: <functionId>)
 Input:  Company domain  → key <inputId>
 Output: why_now = {"signal","date","evidence","opener","fit"}
 Cost:   up to $0.03 a company + AI by use
-Agent:  run_function { functionId, inputs: [{ "<inputId>": "acme.com" }] }
+Agent:  run_function { functionId, inputs: [{ "<inputId>": "acme.com" }], dryRun: true }  (prices, starts nothing)
+        run_function { functionId, inputs: [{ "<inputId>": "acme.com" }], maxCostUsd: <agreed>, idempotencyKey }
 API:    POST /v1/functions/<functionId>/runs  {"inputs": [{"<inputId>": "acme.com"}]}
 ```
 
@@ -111,7 +113,7 @@ When the results must live in a table (the user wants the rows in Loopster, more
 - The cell holds a JSON object of the outputs, each itself JSON text. Pull one field into its own column with a Formula that parses twice, or with a field reference whose `path` is `["<output key>", "<field>"]`. `list_columns` doesn't list the output keys; `get_function` does.
 - Quote it as the Function's `costEstimate.maxUsdPerRun` × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check. If the Function is free, say so and go on. Otherwise, unless the plan's budget already covers it (house rules, section 4b), show the rows and the ceiling and ask for a yes, ending with the pricing sentence. Run 1 row, then 10, then 100 rows at a time (`trigger_rows` with `rowIds`). Read `get_wallet` `consumedUsd` before and after each batch. Stop and ask if a batch costs more than 1.5 times its share of the quote. Keep `autoplay` off while you build.
 - If the whole job is a big spend (house rules, section 4c), ask in that section's wording instead, in every permission mode, before the first paid run.
-- A schedule re-runs every cell unless you send `cells: "empty"`, so send it and only new rows run. Create it with `paused: true`. Price a month of firings (rows per firing × the Function's cost per run, measured on 10 rows). Resume it only after a yes, and if that is a big spend, ask in section 4c's wording. An Auto-run table spends on every new row, so price a month of new rows the same way before you turn Auto-run on.
+- Send `cells: "empty"` (the default; `cells: "all"` re-runs every cell), so a firing runs only empty cells: new rows, and old rows still empty. Create it with `paused: true`. Price a month of firings (rows per firing × the Function's cost per run, measured on 10 rows). Resume it only after a yes, and if that is a big spend, ask in section 4c's wording. An Auto-run table spends on every new row, so price a month of new rows the same way before you turn Auto-run on.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

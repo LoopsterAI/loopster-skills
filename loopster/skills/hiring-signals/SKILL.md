@@ -4,7 +4,7 @@ description: See which companies are hiring for a given team right now, in one s
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Hiring signals
@@ -14,8 +14,8 @@ One step: open roles per company for one team. For outreach with openers, use th
 ## Steps
 
 1. **The team** as title keywords (for engineers: "software engineer", "backend", "frontend", "data engineer"…) and a window (default: posted in the last 90 days, active only). Show them.
-2. **Job postings:** `predict-leads-find-jobs` with `title_keywords`, `posted_within_days` and `active_only` (see `references/signal-recipes.md`, "Hiring for roles you serve"), as a table column or capability with `execution_mode: "managed"`.
-3. **Price per company** (live `cost`), ask with the pricing sentence. Run 1, then 10, then the rest, `maxCostUsd` and `idempotencyKey`.
+2. **Job postings:** `predict-leads-find-jobs` with `title_keywords`, `posted_within_days` and `active_only` (see `references/signal-recipes.md`, "Hiring for roles you serve"), as a table column with `execution_mode: "managed"` (it is not a capability: `run_capability` does not run it).
+3. **Price per company:** `estimate_trigger_cost` with the `rowIds` and `columnIds` you will run, and read `perColumn` (on the command line, the `loopster-run` skill). Ask with the pricing sentence. Run 1, then 10, then the rest with `trigger_rows`, `maxCostUsd` and `idempotencyKey`.
 4. **Rank** by matching open roles (`count`). Companies with none: say so.
 5. **Report** the ranked counts, companies not matched, and the cost. Openers or messages only if asked (`signal-outbound`).
 

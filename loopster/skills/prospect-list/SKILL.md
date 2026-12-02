@@ -4,7 +4,7 @@ description: Build a qualified prospect list from plain English or the saved ICP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Prospect list
@@ -86,7 +86,7 @@ Then look for a Function that already does a step below (company check, ICP tier
    - **Then:** `ai-ark-find-lookalike-companies` as a capability ($0.013 each), only for the domains that got no result. Read each item's `output`, not only its `status`.
    - **Price it and ask first:**
      - A capability or a column: the `cost` × the number of domains. Send `maxCostUsd` and an `idempotencyKey`.
-     - A Function: `costEstimate.maxUsdPerRun` × the number of domains, plus any usage-priced step measured on 10 domains. Send an `idempotencyKey`. `run_function` takes no `maxCostUsd`, so run 1, then 10, then the rest 100 at a time. Compare each batch's real cost with its quote, and stop and ask if a batch costs more than 1.5 times its share.
+     - A Function: `costEstimate.maxUsdPerRun` × the number of domains, plus any usage-priced step measured on 10 domains. Price it with `dryRun`, then send `maxCostUsd` at each batch's share and an `idempotencyKey`. The cap checks only the estimate before the start, so still run 1, then 10, then the rest 100 at a time. Compare each batch's real cost with its quote, and stop and ask if a batch costs more than 1.5 times its share.
    - **Read a Function's results:** poll `get_run` with the batch `runId`. Right after the batch, call `get_function_run` for each domain (its `rowId` as the `runId`) and parse each output. A miss comes back as text such as `{"found":false}`, not blank.
    - **Keep the results:** save the lookalike domains in a company table the user keeps.
 4. Remove existing customers and do-not-contact domains. Then find people at the lookalikes with route C.

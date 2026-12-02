@@ -57,7 +57,7 @@ Updated: YYYY-MM-DD · Owner: <name>
 ## Spending
 - Ask above: $25 per job (any job whose realistic cost is higher needs a fresh yes; see house rules, section 4c)
 - Monthly budget for agent work: <amount or "none">
-- Function runs have no cap. Run 1 input, then 10, then 100 at a time. Compare each batch with its quote, and stop and ask if a batch costs more than 1.5 times its quote.
+- Function runs: price with `dryRun`, cap each batch at its share (`maxCostUsd` checks only the estimate before the start), and run 1 input, then 10, then 100 at a time. Compare each batch with its quote, and stop and ask if a batch costs more than 1.5 times its quote.
 - Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
 ## Functions

@@ -1,10 +1,10 @@
 ---
 name: dedupe-plan
-description: Find duplicate contacts or companies in a list or Loopster table and propose a merge plan (which records are the same, which to keep and why), in one free step that deletes nothing. Use when someone asks to find duplicates, dedupe a list or CRM export, or which records are the same. Applying the plan is a separate step the user approves.
+description: Find duplicate contacts or companies in a list or Loopster table and propose a merge plan (which records are the same, which to keep and why), in one free step that deletes nothing. Use when someone asks to find duplicates, dedupe a list or CRM export, or which records are the same. Applying the plan is a separate step the user approves. For a whole CRM clean-up (audit, gaps, duplicates, approved write-back), use crm-manager.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Dedupe plan

@@ -1,14 +1,25 @@
 # Changelog
 
-## 0.80.42
+## 0.80.43
 
-Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: next CLI release).
+Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: the `latest` tag).
 
 - **New skills:** `loopster-import` (a file from disk into a table, free), `loopster-run` (a table's columns priced, then run on a yes under a cost cap), `loopster-export` (a table or a view to a CSV or JSONL file), `loopster-runs-watch` (follow, read or stop a run) and `loopster-errors` (what an error or an exit code 0 to 7 means, and what to do next). Each works with the Loopster tools or the command line.
 - **`loopster-setup`:** also signs the `loopster` command line in, with a browser, a short code on a machine without one, or an API key. The command line's own `loopster-sign-in` skill moved into it. This plugin has no `loopster-sign-in` skill: signing the command line in is part of `loopster-setup`. Remove any Loopster skills copied by hand, so each skill loads once.
 - **`loopster`:** points to the five new skills, and no longer claims a step before every first task.
 - **Shared texts:** new `chat-or-command-line.md` (which surface you have, how to get the command line, which one to pick, where the two differ). House rules for both surfaces: new sections 1b, 4d (spending on the command line) and 6b (what asks first); every section keeps its number. On both surfaces, a write into a table with Auto-run on is priced and asked first, turning Auto-run on asks first, and a Function's list still runs 100 inputs at a time. The tools map gives each tool's `loopster` command.
-- **Build:** refuses a removed skill's name in skill text, an install line other than the published ones, a citation of a house-rules section that does not exist, a command-line job skill that does not point to the house rules, and a published file naming a path only the source repo has. The single-skill list in the README is written by the build.
+- **Build:** refuses a removed skill's name in skill text, an install line other than the published ones, a citation of a house-rules section that does not exist, a command-line job skill that does not point to the house rules, a published file naming a path only the source repo has, and a sentence the code proves wrong (checked against a list of known false claims) in the shared texts, the skills and the READMEs. The single-skill list in the README is written by the build.
+- **Corrected claims:** the skills said things the code does not do, and now say what it does.
+  - `run_function` takes `dryRun` and `maxCostUsd`, and `insert_rows` on an Auto-run table takes `dryRun` and `maxCostUsd`: both are priced first and capped. The cap checks only the estimate before the start, so AI steps can cost more.
+  - A 3-row paid test is a spend: it is priced and needs the user's yes, like any other.
+  - `loopster signals resume`, `check` and `retry` on a monitor with a monthly cap start paid checks without asking, and `--monthly-cap` is ignored there.
+  - Exit 7 can come after earlier chunks of `loopster functions run` over 1,000 inputs started: read `details.started` before saying nothing ran.
+  - `get_wallet` names the workspace, as `loopster whoami` does.
+  - The install line is `npm install -g @lpstr/cli` (the `latest` tag, not `next`).
+  - `loopster run` with no `--columns` runs every column that runs automatically, not every column.
+  - A schedule's default `cells: "empty"` runs every empty cell, old rows included; `cells: "all"` re-runs every cell.
+  - `hiring-signals` prices the signal as a table column.
+- **Descriptions:** four single-step skills now name the play for the whole job. Evals 35 and 39 start each run from an empty folder.
 - Evals: routing rows for the new skills (in another language and in mixed wording too) and one behaviour eval per new skill; the routing runner takes `--ids` and `--list`; every run uses its own home folder and a test workspace's key.
 
 ## 0.3.0

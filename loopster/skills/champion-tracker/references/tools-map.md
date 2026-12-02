@@ -13,7 +13,7 @@ For every command's flags, outputs and exit codes, read `loopster schema`, or a 
 
 | Tool | Does | Spends | Command line |
 |---|---|---|---|
-| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No | `loopster wallet` (`balance.spendableUsd`, `balance.consumedUsd`); `loopster spend-limit get` for the limit alone. `loopster whoami` names the workspace, which `get_wallet` does not |
+| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No | `loopster wallet` (`balance.spendableUsd`, `balance.consumedUsd`); `loopster spend-limit get` for the limit alone. `loopster wallet` and `loopster whoami` name the workspace (`workspace.id`), as `get_wallet` does |
 | `get_usage` | Spend by table, column or day (`groupBy`, `tableId`, `from` / `to`; the default window is the last 30 days) | No | `loopster usage` (`--group-by`, `--table`, `--from`, `--to`) |
 | `set_spend_limit` | Set the workspace's monthly spend limit, or lower it; only tighter (house rules, section 4d) | No | `loopster spend-limit set` (asks first) |
 | `list_contexts` | ICP, tier and company contexts (ids for `@{ctx:<id>}`) | No | `loopster contexts list` |
@@ -112,7 +112,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | `set_function_outputs` | What the Function returns | No | `loopster functions outputs` |
 | `publish_function` | Dry run first, then live | No | `loopster functions publish` (`--dry-run` first; the live publish asks first) |
 | `set_function_agent_access` | Let agents list and run it | No | `loopster functions agent-access` with `on` or `off` (asks nothing) |
-| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. No `maxCostUsd` | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
+| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. Takes `dryRun` (prices, starts nothing) and `maxCostUsd` (a check on the estimate before the start) | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
 | `delete_function`, `restore_from_trash` | Trash and restore | No | `loopster functions delete` (asks first), `loopster trash restore` |
 
 Steps that can be added to a Function over the API: AI, Formula, the email waterfall, and provider actions from Loopster Data, PredictLeads, AI Ark, Aviato, Wiza, FullEnrich, BetterContact, Reverse Contact, Surfe, Icypeas and Hunter (email finders) and ClearoutPhone. Not Function steps: CRM, sequencer and Slack actions, email checks, LinkedIn data from the professional-network provider (live profiles, posts, post engagers, company headcount and open jobs), and `score-prospect`. Those stay table columns or capabilities.
@@ -123,7 +123,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 | Tool | Does | Spends | Command line |
 |---|---|---|---|
-| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; it re-runs every cell unless you send `cells: "empty"`. Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
+| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; with no `cells` it runs only empty cells (`cells: "all"` re-runs every cell). Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
 | `create_webhook`, `test_webhook`, `list_webhooks`, `list_webhook_deliveries`, `delete_webhook` | Get a signed `run.settled` message when a run finishes | No | `loopster webhooks create`, `loopster webhooks test`, `loopster webhooks list`, `loopster webhooks deliveries`, `loopster webhooks delete` (asks first) |
 
 ## Signals

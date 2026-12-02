@@ -4,7 +4,7 @@ description: Turn LinkedIn engagement and event attendance into qualified leads.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Engager leads
@@ -128,7 +128,7 @@ Engager profile URLs often use member ids (`/in/ACoAA…`), not vanity handles.
 - Write the new draft's `functionId` into the "Functions" section of `loopster-context.md` straight away.
 - Dry-run the publish, show the contract, and ask before publishing and before opening it to agents.
 - Then run the Function with `run_function` on 3 rows from the table, including one the free lookup missed. Its steps are free, so there is no price to quote; read `get_wallet` `consumedUsd` before and after to confirm. Compare with the columns' values. A miss should give `not found`.
-- This table keeps its columns. Next time use one `run-function` column calling it. On a scheduled or Auto-run table, every firing or inserted row bills the Function (a schedule re-runs every cell unless you send `cells: "empty"`), so price it per month, include it in the big-spend check (house rules, section 4c), and ask before you create the schedule or turn Auto-run on.
+- This table keeps its columns. Next time use one `run-function` column calling it. On a scheduled or Auto-run table, every firing or inserted row bills the Function (a schedule with `cells: "all"` re-runs every cell; with `cells: "empty"`, the default, it runs every empty cell), so price it per month, include it in the big-spend check (house rules, section 4c), and ask before you create the schedule or turn Auto-run on.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

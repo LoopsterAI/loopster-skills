@@ -1,10 +1,10 @@
 ---
 name: scrape-website
-description: Pull the content of web pages into a Loopster table in one step, with the Scrape Website template, priced first. Use when someone asks to scrape, pull or copy the text of these pages or URLs into a table. To research a company across the web (news, products, who they sell to), use company-brief.
+description: Pull the content of web pages into a Loopster table in one step, with the Scrape Website template, priced first. Use when someone asks to scrape, pull or copy the text of these pages or URLs into a table. To research a company across the web (news, products, who they sell to), use company-brief; to enrich a whole list with many columns, use enrich-list.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Scrape website

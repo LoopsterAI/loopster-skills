@@ -13,7 +13,8 @@ Read these answers after each call.
 | `publish_function` | `dryRun: true` first | `wouldPublish`, `contract.outputs` (keys), `refusal` |
 | `publish_function` | live | `published: true`; the sandbox closes |
 | `set_function_agent_access` | `agentAccess: true` | `agentAccess: true` (can be set before publishing, but it can't run until published) |
-| `run_function` | `inputs`: one object, or a list of up to 1,000, keyed by **input id**; `idempotencyKey` | one input: `runId`; a list: `runId` for the batch and `items[]` with `index` and `rowId`, plus `rejected[]` |
+| `run_function` | `dryRun: true` first, with the same `inputs` (prices, starts nothing) | the price of the accepted inputs; nothing starts |
+| `run_function` | live: `inputs`: one object, or a list of up to 1,000, keyed by **input id**; `maxCostUsd` at the agreed share (checks only the estimate before the start: AI steps can cost more); `idempotencyKey` | one input: `runId`; a list: `runId` for the batch and `items[]` with `index` and `rowId`, plus `rejected[]` |
 | `get_function_run` | `functionId` and `runId` (a single run's `runId`, or a batch item's `rowId`) | `status`, `outputs` (text, or a JSON number for a number-shaped step), `skipped`, `hasUnpublishedChanges` |
 | `get_run` / `list_run_items` | the batch `runId` | counts and per-item state (no outputs) |
 | `delete_function` | `functionId` | `inTrash: true`, `usedBy.tables`; later runs answer 404 |

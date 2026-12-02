@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Read a Loopster error
@@ -14,7 +14,7 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 ## Where the error is
 
 - **Loopster tools:** the answer carries `code` and the HTTP status.
-- **Command line:** one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code. Read `code` first, then the exit code, `hint` and `details`. On success, an ordinary command's stdout holds `{"data":...}` (`loopster schema`, `--help --json` and `--version` print their answer bare, and `loopster runs watch` prints progress lines before the final `{"data":...}`). The command line writes `[redacted]` in place of a key in its errors, so there is nothing to scrub.
+- **Command line:** one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code. Read `code` first, then the exit code, `hint` and `details`. On success, stdout holds `{"workspace":{"id"},"data":...}` for nearly every command that calls the API, else `{"data":...}` (`loopster schema`, `--help --json` and `--version` print their answer bare, and `loopster runs watch` prints progress lines before the final `{"data":...}`). The command line writes `[redacted]` in place of a key in its errors, so there is nothing to scrub.
 - A cell can be complete and empty: say "not found", not "failed".
 
 ## Exit codes (command line)
@@ -23,16 +23,18 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 |---|---|---|
 | 0 | ok | Read `data`. |
 | 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never for an import (`import_failed`, the `loopster-import` skill). |
-| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build does not have: read `loopster schema` (`references/chat-or-command-line.md`, section 2). |
+| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build has nowhere: read `loopster schema` (`references/chat-or-command-line.md`, section 2). A flag the command does not use is ignored, not refused: check the command's own help (such as `loopster rows --help --json`) before you rely on one. |
 | 3 | not signed in, or not allowed (a 401 or 403 that is not a spend code) | The `loopster-setup` skill; a role may be missing. |
 | 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again. To make fewer calls from then on, follow the `fewer-requests` skill. |
 | 5 | network, a timeout, or a wait that ran out | The work may have started. Check it first (below); resend a write only with its printed key. Never re-run an import. An export: check it by its printed id, and when none was printed, ask the user before you run it again (the `loopster-export` skill). |
 | 6 | not found (a 404) | Check the id. |
-| 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed. The code says which; ask the user. |
+| 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed, except after `loopster functions run` with more than 1,000 inputs: earlier calls may have started (`details.started`). The code says which; ask the user. |
 
 Exit 7 has several causes: read the code before you answer.
 
-## Cost and approval: nothing ran or changed
+## Cost and approval: nothing ran or changed on that call
+
+`loopster functions run` with more than 1,000 inputs sends them 1,000 per call, so its exit 7 (or any error) can come after earlier calls started: `details.started` lists those runs and `details.next` the commands that read them. Tell the user what already ran before you ask.
 
 | Code | What to do |
 |---|---|

@@ -4,7 +4,7 @@ description: Add data to a list of companies or people (a CSV, a pasted list, a 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Enrich a list
@@ -57,12 +57,12 @@ Size alone is not a reason for a table when one capability does the job: it take
    - A capability's total is list price × rows, a ceiling.
    - A Function's total is `costEstimate.maxUsdPerRun` × inputs. Every paid step in it runs for every input, and AI steps are priced by use, so call that figure a floor when the Function has an AI step. Add the AI cost measured on 10 inputs, or 4 × its estimate until you have measured.
    - A table's columns: `estimate_trigger_cost` with the exact `rowIds` and `columnIds`. Quote a `run-function` column from its Function: `costEstimate.maxUsdPerRun` (from `get_function`) × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check.
-   - An AI web research column (the user named one, or it is the only route left): say it is an AI web agent. If its price is per use (an estimate, not a fixed price per row), don't quote it from the estimate: run it on 3 rows first with `maxCostUsd`, without asking (the user's request covers the test), read the real cost with `get_usage`, and quote the rest from that. A fixed price per row is exact: quote it as it is, and offer the 3-row test only to judge the answers.
+   - An AI web research column (the user named one, or it is the only route left): say it is an AI web agent. If its price is per use (an estimate, not a fixed price per row), don't quote it from the estimate: price a 3-row test and get the user's yes, run it with `maxCostUsd`, read the real cost with `get_usage`, and quote the rest from that. A fixed price per row is exact: quote it as it is, and offer the 3-row test only to judge the answers.
    - Ask which fields are worth it. If the total is a big spend (house rules, section 4c), ask in that exact shape, whatever permission mode the tool is in.
    - End with the pricing sentence.
 4. **Test, then run.** Run the chosen sources on 1 row, then 10. Show the values and the hit rate, so the user can judge quality before paying for the rest. Then run the rest the way the surface allows:
    - **Capability:** `maxCostUsd` and an `idempotencyKey`, in batches of up to 1,000.
-   - **Function:** `run_function` takes no `maxCostUsd`. Send an `idempotencyKey`, run 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Compare it with the quote, and stop and ask if a batch costs more than 1.5 times its share.
+   - **Function:** price with `dryRun`, then send `maxCostUsd` at each batch's share (a check on the estimate before the start, not a limit) and an `idempotencyKey`, run 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Compare it with the quote, and stop and ask if a batch costs more than 1.5 times its share.
    - **`run-function` column:** price it from the Function (`get_function` `costEstimate.maxUsdPerRun` × the rows). Use this figure for the quote and the big-spend check. Run 1 row, 10 rows, then 100 rows at a time, reading `get_wallet` `consumedUsd` before and after each. Stop and ask if a batch costs more than 1.5 times its quote.
    - **Template columns** (provider, professional-network and AI columns): `trigger_rows` with `maxCostUsd` and an `idempotencyKey`. For AI columns the cap checks only the pre-run estimate, so read the real cost after the first 10 rows.
    - A big spend needs its own yes first, on every surface.
@@ -84,7 +84,7 @@ Size alone is not a reason for a table when one capability does the job: it take
 **Run it.**
 - Up to about 25 inputs: `run_function` with inputs keyed by input id. For a list, poll `get_run` with the batch `runId`, then call `get_function_run` for each item, using its `rowId`.
 - More than that, or whenever the rows must live in Loopster: a table with one `run-function` column (settings in `references/choosing-the-surface.md`).
-- A Function can be refreshed on a schedule through a table's `run-function` column. Create the schedule paused, send `cells: "empty"` to run only new rows (or price every firing), and resume only after a yes. A schedule expected to cost over the big-spend limit a month is a big spend (house rules, section 4c).
+- A Function can be refreshed on a schedule through a table's `run-function` column. Create the schedule paused, send `cells: "empty"` so a firing runs only empty cells, new rows and old rows still empty (or price every firing), and resume only after a yes. A schedule expected to cost over the big-spend limit a month is a big spend (house rules, section 4c).
 
 **Build one if none fits.** The first build uses steps you have already tested as table columns:
 1. Put the first rows in a table (the user's own, or a scratch one) with `autoplay: false`. Add each source from `references/data-routes.md` as a column, free first. For a source marked "capability", read the template with the same id using `get_column_template` (any table id) to confirm it exists and to see its settings. Run 1 row, then 10, as in step 4.
@@ -115,7 +115,7 @@ The most common request, and the easiest to overpay for. Follow this order:
    - no profile from step 2: live profile, `enrich-professional-profile` ($0.0015) as a table column with `execution_mode: "managed"`.
 
    "Latest" in the request is not a reason to re-check rows step 2 answered. Offer a live check of those rows only if the user asks for today's data, as a separate option after the misses, with its own price.
-4. **AI web research only for what's left.** Tell the user how many rows that is. Then run it on 3 of those rows yourself, with `maxCostUsd`: the user asked for this job, so their request covers the test (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).
+4. **AI web research only for what's left.** Tell the user how many rows that is. Then price a test on 3 of those rows, get the user's yes, and run it with `maxCostUsd` (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).
 
 For 2,000 people, steps 1 to 3 cost nothing if the free steps answer every row. If every row misses, the ceiling is about $28 by name + company (Surfe plus a live profile) and about $68 by email (Icypeas plus a live profile).
 
@@ -144,7 +144,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 Suggest a next step: `prospect-list` to find people at these companies, `signal-outbound` to find which ones to contact now, or `crm-manager` to write the fields into the CRM. If you built or reused a Function, name it and say that the next list runs with one call.
 
-If the user said the list grows ("we add new accounts every week"), end by offering a paused weekly schedule on the `run-function` column with `cells: "empty"`, so only new rows run. Don't suggest Auto-run for rows added in batches; it's for rows that must run the moment they arrive, such as an inbound webhook. Ask before creating the schedule, and again before resuming it.
+If the user said the list grows ("we add new accounts every week"), end by offering a paused weekly schedule on the `run-function` column with `cells: "empty"`, so a firing runs only cells still empty: the new rows, once the list has run. Don't suggest Auto-run for rows added in batches; it's for rows that must run the moment they arrive, such as an inbound webhook. Ask before creating the schedule, and again before resuming it.
 
 ## Reading results
 

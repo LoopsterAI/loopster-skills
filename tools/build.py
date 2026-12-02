@@ -17,6 +17,7 @@ Rules enforced, in both modes:
   no real person's LinkedIn profile or post, no internal test notes, and no monorepo path in a published file
 - every section (text between headings) with a dollar figure or a price word carries the pricing sentence
 - house-rules section 4 holds the yes rule, and each command-line job skill points at references/house-rules.md
+- no text under shared/ or loopster/skills/ (or the READMEs) says a sentence the code proves wrong (FALSE_CLAIMS)
 - every tool row of shared/tools-map.md names its `loopster` command, or says it has none ('no CLI form')
 - no quoted trigger phrase is claimed by two descriptions, and a description's 'Use when' part names no other
   skill and no step another skill needs first ('before any other', 'before a first')
@@ -59,6 +60,32 @@ PEOPLE = [r"linkedin\.com/(?:in|posts)/(?!example\b|jane-doe\b|john-doe\b)[\w%-]
 STALE = [r"\btested live\b", r"\bin testing\b", r"\bnot (been )?run live\b", r"\bhidden table\b",
          r"\bshows? (it|the column|this column|any [\w`-]+ column) at zero\b", r"\bnot even `?maxCostUsd",
          r"\bno working cap\b", r"maxCostUsd`? doesn't (limit|stop)"]
+# Sentences the code proves wrong, once in the pack and followed by agents: (pattern, the truth and its source).
+# Linted in shared/, in each skill's own texts and in FALSE_CLAIM_DOCS (a shared file's copies in references/ are
+# checked as copies).
+_RUN_FUNCTION_TRUTH = ("run_function takes dryRun, maxCostUsd and allowUnpriced (MCP server, run_function): maxCostUsd "
+                       "refuses the run before it starts if the estimate is higher; price with dryRun, cap each batch")
+FALSE_CLAIMS = [
+    (r"run_function`?[^\n]{0,120}?(?:\btakes? (?:no `?maxCostUsd|no cap\b|none\b)|\bNo `maxCostUsd)", _RUN_FUNCTION_TRUTH),
+    (r"\bunlike `?run_function\b", _RUN_FUNCTION_TRUTH),
+    (r"\bFunction runs (?:have|take) no cap\b", _RUN_FUNCTION_TRUTH),
+    (r"(?i)\brequest covers (?:the|that|this) (?:test|run)\b",
+     "a paid test, 3 rows included, needs a price and the user's yes like any spend (house rules, section 4)"),
+    (r"(?i)\bexit 7 means nothing ran\b",
+     "loopster functions run over 1,000 inputs can exit 7 after earlier chunks started (CLI, function-run partWay): "
+     "read details.started"),
+    (r"get_wallet`?[^\n]{0,160}?\bnames? no workspace\b|\bworkspace\b[^\n]{0,80}?\bget_wallet`? names? none\b"
+     r"|\bnames? the workspace, which `?get_wallet`? does not\b",
+     "get_wallet answers workspace {id, name, slug} (API v1/wallet), as loopster whoami does: compare workspace.id"),
+    (r"@lpstr/cli@next\b|(?i:\bpreview under the `?next`? tag\b)",
+     "the command line's releases are npm's latest tag: npm install -g @lpstr/cli (next holds previews)"),
+    (r"cells\W{0,4}empty\b[^\n]{0,80}?(?<!not )\b(?:(?:so|and) only new rows run|runs? only new rows)\b",
+     "cells: empty runs every empty cell, old rows included (column-schedule-defaults)"),
+    (r"(?i)\bre-runs? every cell (?:by default|unless)\b",
+     "a schedule with no cells runs empty cells only; cells: all re-runs every cell (column-schedule-defaults)"),
+]
+# Published texts outside shared/ and loopster/skills/ that FALSE_CLAIMS also reads (the install line is in each).
+FALSE_CLAIM_DOCS = ("README.md", "GETTING_STARTED.md", "loopster/README.md")
 PRICING = "Real usage depends on your use case and settings, so always check the final cost estimate before you run."
 # Words that give a price without a '$' (the command line prints plain numbers, as in loopster-run): a section naming
 # one carries the pricing sentence too. None of them is in the 35 plays' own text (checked when this list was set);
@@ -406,6 +433,23 @@ def check_yes_rule(files, problems):
             problems.append(f"{folder}: SKILL.md must point at references/house-rules.md (the yes rule before any spend)")
 
 
+def check_false_claims(files, problems):
+    """No text under shared/ or loopster/skills/, nor a FALSE_CLAIM_DOCS file, says a FALSE_CLAIMS sentence. A skill's
+    copy of a shared or step file is left to check_copies, so a false shared sentence is reported once, at its source."""
+    sources = {posixpath.basename(p) for p in files if p.startswith("shared/") and p.endswith(".md")}
+    for rel in sorted(files):
+        if not rel.endswith(".md") or not (rel.startswith(("shared/", "loopster/skills/")) or rel in FALSE_CLAIM_DOCS):
+            continue
+        parts = rel.split("/")
+        if len(parts) == 5 and parts[3] == "references" and parts[4] in sources:
+            continue
+        for n, line in enumerate(read(os.path.join(ROOT, rel)).splitlines(), 1):
+            for pat, truth in FALSE_CLAIMS:
+                m = re.search(pat, line)
+                if m:
+                    problems.append(f"{rel}:{n}: says '{m.group(0)}'; true: {truth}")
+
+
 def check_install_line(problems):
     path = os.path.join(SHARED, "chat-or-command-line.md")
     if not os.path.exists(path):
@@ -714,6 +758,7 @@ def main():
         lint_skill(folder, files, folders, problems)
     check_copies(folders, steps, files, problems)
     check_yes_rule(files, problems)
+    check_false_claims(files, problems)
     check_install_line(problems)
     check_tools_map(problems)
     check_triggers(folders, files, problems)

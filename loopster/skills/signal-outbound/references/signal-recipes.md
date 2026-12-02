@@ -4,7 +4,7 @@
 
 The `taskConfig` is the same on both surfaces:
 - **In a table column:** `domain` is `@{<column id>}`. Use this route for a first build; running it with `trigger_rows` takes `maxCostUsd`.
-- **In a Function step** (`add_function_step`): `domain` is `@{<input id>}`. The jobs and news steps are the first two steps of "Why now · Loopster skill" (`why-now.function.md`).
+- **In a Function step** (`add_function_step`): `domain` is `@{<input id>}`. The jobs and news steps are the first two steps of the "Why now · Loopster skill" Function, which the `signal-outbound` skill builds.
 - For tech stack and financing, build the column first. Once it works and the user will run it again, turn it into a Function with `create_function` and `fromTable`, record its id in the "Functions" section of `loopster-context.md`, and run it from then on with `run_function` or one `run-function` column.
 
 ## Hiring for roles you serve
@@ -76,6 +76,6 @@ Signal date: `roleStartedAt`. Re-check the current `title`. `country` is where t
 | Financing | $0.0871 |
 | Why-now Function (jobs + news + AI summary) | about $0.03 to $0.05 (AI priced by use) |
 
-`trigger_rows` and `run_capability` take `maxCostUsd`; `run_function` takes none. Price a `run-function` column from its Function (`get_function` `costEstimate.maxUsdPerRun` × the accounts, plus any usage-priced step measured on 10 rows). Read the real cost on 10 domains (`get_wallet` `consumedUsd` before and after) before you quote a big run.
+`trigger_rows`, `run_capability` and `run_function` take `maxCostUsd`, a check on the estimate before the start. Price a `run-function` column from its Function (`get_function` `costEstimate.maxUsdPerRun` × the accounts, plus any usage-priced step measured on 10 rows). Read the real cost on 10 domains (`get_wallet` `consumedUsd` before and after) before you quote a big run.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.

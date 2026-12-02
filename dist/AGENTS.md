@@ -14,7 +14,7 @@ Loopster has two surfaces that reach the same API: the Loopster tools in the cha
 
 Check with a call that reaches the API, never by reading a setting or a variable:
 
-- **Chat tools:** a Loopster tool answers (`get_wallet`, the first step of the `loopster-setup` skill). It gives the balance, the plan and the spend limit, and names no workspace.
+- **Chat tools:** a Loopster tool answers (`get_wallet`, the first step of the `loopster-setup` skill). It gives the workspace (`workspace.id`, `name`, `slug`), the balance, the plan and the spend limit.
 - **Command line:** `loopster whoami` exits 0. It names the workspace, the role and whether this sign-in can spend (`canSpend`). `loopster auth status` sends no key to the API and says "signed in" for any saved or environment key, even a revoked one, so it never counts as signed in.
 - **Neither, or a refusal:** a missing Loopster tool, a 401 or 403 from one, or exit 3 from a command all go to the `loopster-setup` skill.
 
@@ -25,7 +25,7 @@ How each one signs in:
 - When the chat tools were set up with LOOPSTER_API_KEY, the command line may use that same key, and it wins over a saved profile without saying so.
 - On both surfaces: never print, echo or log a key, never write one into a file you create, and never ask the user to paste one into the chat. The user puts it in the tool's secret settings or the environment; whether it works is what `loopster whoami` or a Loopster tool answers, never a test of the variable itself (an agent started from an app may not see the user's shell variables).
 
-**Which workspace.** Never say that the two surfaces are in the same workspace: `get_wallet` names none, so they cannot be compared. Tell the user the workspace `loopster whoami` names, and when it matters (before a run, a spend or a write) ask which workspace they mean. Read `whoami` before you offer a run or a spend: anyone in the workspace can approve a sign-in, and it can do only what that person's role allows (a Viewer or a Member reads; an Editor builds and runs).
+**Which workspace.** Never assume that the two surfaces are in the same workspace: `get_wallet` and `loopster whoami` both name theirs (`workspace.id`, `name`, `slug`). Before a run, a spend or a write, tell the user the workspace by name, and when both surfaces are signed in, compare the two `workspace.id` values: when they differ, say so and ask which workspace the user means. Read `whoami` before you offer a run or a spend: anyone in the workspace can approve a sign-in, and it can do only what that person's role allows (a Viewer or a Member reads; an Editor builds and runs).
 
 **Which address.** Both default to app.loopster.ai (the command line to `https://app.loopster.ai/api`), but LOOPSTER_API_URL or `--api-url` points the command line elsewhere, so the default is not a fact.
 
@@ -35,17 +35,17 @@ How each one signs in:
 
 ## 2. Getting the command line
 
-The command line is the npm package `@lpstr/cli` (Node.js 20 or later), published as a preview under the `next` tag:
+The command line is the npm package `@lpstr/cli` (Node.js 20 or later):
 
 ```sh
-npm install -g @lpstr/cli@next
+npm install -g @lpstr/cli
 loopster --version
 ```
 
 On a machine without Node, a release of the command line on GitHub may carry a standalone binary (its release notes say "Standalone binaries"). Check its sha256 against the release's SHA256SUMS before running it. A binary does not update through npm: download the newer release's file.
 
 - Before the first command, run `loopster --version`, so you know which build you have.
-- When a command or a flag a skill shows is refused with exit 2, read what this build takes: `loopster schema`, or a command group's help as JSON, such as `loopster rows --help --json`. The installed build may be older than the skill. Offer the user the install line above to update. `loopster update` runs npm itself and asks first (a script needs `--yes`, else exit 7): run it only after the user's yes. No skill states a lowest version.
+- The command line reads one list of flags for every command, so a flag the command does not use is ignored without a word, not refused. Before you rely on a flag, check that the command lists it: its group's help as JSON (for the `rows` group, `loopster rows --help --json`) or `loopster schema`. A flag is refused (exit 2, `usage`) only when the command line has it nowhere, and a command only when it does not exist: then the installed build may be older than the skill. Offer the user the install line above to update. `loopster update` runs npm itself and asks first (a script needs `--yes`, else exit 7): run it only after the user's yes. No skill states a lowest version.
 - The command line cannot sign in or save credentials where the home folder is read-only (a Claude Code or Codex sandbox, a CI container) or app.loopster.ai cannot be reached (exit 5): say so in those words, then use the chat tools, or ask the user to set LOOPSTER_API_KEY in the environment, which is read and never saved. Never look for another place to keep a key.
 
 ## 3. Pick one surface, and keep it
@@ -96,7 +96,7 @@ Spending differences are in house rules, section 4d. Everything else that differ
 
 **Downloading.** `loopster export` is free, takes `--format csv` or `jsonl` (each line carries `_row_id`) and `--view <id>` for what one view shows. With `--out <file>` it writes `<file>.part` and moves it into place once complete, and never overwrites an existing file unless `--force`: ask the user before you add it. Without `--out`, add `--wait` to get a link in `data.resultUrl`, valid for an hour. The chat tools give `resultUrl` the same way through `get_export`. 20 exports an hour on both.
 
-**Answers.** On the command line, stdout is JSON when it is not a terminal (or with `--json`): `{"data":...}` for an ordinary command, and `{"workspace":{"id"},"data":...}` only for a command that reports one. `loopster schema` and `--help --json` print the schema document bare, `--version` prints the bare version, and `loopster runs watch` prints progress lines before the final `{"data":...}`. An error is one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code says what kind (the `loopster-errors` skill).
+**Answers.** On the command line, stdout is JSON when it is not a terminal (or with `--json`): `{"workspace":{"id"},"data":...}` for nearly every command that calls the API (the workspace the API's answer named), and `{"data":...}` for the rest. `loopster schema` and `--help --json` print the schema document bare, `--version` prints the bare version, and `loopster runs watch` prints progress lines before the final `{"data":...}`. An error is one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code says what kind (the `loopster-errors` skill).
 
 **Paid checks.** Email checks and professional-network steps run as a table column with `execution_mode: "managed"` unless the user's own account or a saved default exists. On the command line that is `loopster columns add <table> --template <id> --data <json>` with `execution_mode` in it, or `loopster capabilities run <template> --connection <id>` on the user's own account. Ask the user before saving a default account (house rules, section 6).
 
@@ -125,7 +125,7 @@ A Function takes inputs, runs steps and returns named outputs, with no table. Us
 - **Build one** with the `function-builder` skill, then run it with `run_function` on 1 to 1,000 inputs.
 - **Steps a Function can take:** AI, Formula, the email waterfall, and lookups from Loopster Data, PredictLeads, AI Ark, Aviato, Wiza, FullEnrich, BetterContact, Surfe, Reverse Contact, Icypeas and Hunter email finders, and ClearoutPhone.
 - **Steps it can't take:** CRM, sequencer and Slack actions; email checks (ZeroBounce, Findymail, Icypeas verify); LinkedIn data from the professional-network provider (live profiles, posts, post engagers, company headcount and open jobs); `score-prospect`. Those stay table columns or capabilities.
-- **Cost:** every step runs for every input (the email waterfall stops at its first hit), and `run_function` takes no cap. Run 1, then 10, then 100 at a time (house rules, sections 4 and 5).
+- **Cost:** every step runs for every input (the email waterfall stops at its first hit), and `run_function` `maxCostUsd` checks only the estimate before the start. Price with `dryRun`, then run 1, then 10, then 100 at a time, each capped at its share (house rules, sections 4 and 5).
 - **Results:** read each input's outputs with `get_function_run`. For more than about 25 inputs, put the Function in a table instead (section 4).
 
 ## 3. Capability: one action, once
@@ -167,7 +167,7 @@ The `run-function` column:
 ## 5. Automation: runs without anyone watching
 
 - **Inbound:** a webhook table with Auto-run on. Each posted row runs its columns, including its `run-function` column.
-- **Recurring:** a schedule on a table's columns, including a `run-function` column. Name the `run-function` column and the Formula columns that read it in `columns`, and leave `rerunDependents` off, so a push, Slack or write-back column on the same table never fires from the schedule. Create it paused, check it, then resume. A schedule re-runs every cell by default, so send `cells: "empty"` to run only new rows, or price the full re-run for every firing.
+- **Recurring:** a schedule on a table's columns, including a `run-function` column. Name the `run-function` column and the Formula columns that read it in `columns`, and leave `rerunDependents` off, so a push, Slack or write-back column on the same table never fires from the schedule. Create it paused, check it, then resume. Send `cells: "empty"` (the default) so a firing runs only empty cells (new rows, and old rows still empty); `cells: "all"` re-runs every cell, so price that full re-run for every firing.
 - **Schedule or Auto-run?** When the user adds rows in batches ("we add new accounts every week"), offer a paused weekly schedule with `cells: "empty"`. Use Auto-run only when each row must run the moment it arrives, such as an inbound webhook. Either way, ask before creating or switching it on.
 - **Notify when done:** an outbound webhook (`run.settled`) for runs you trigger.
 - **Changing one later:** on a table with Auto-run on, a webhook, a schedule or paid answers, try the column change in its table sandbox first and publish after a yes (house rules, section 5b). Pause the schedule before you publish.
@@ -237,7 +237,7 @@ Rules for rung 5:
 - **Never start there** for a job in the table in section 3b (LinkedIn URLs, current jobs, emails, phones, firmographics). Run rungs 1 to 4 first, then offer rung 5 only for what's left.
 - **Check what a template does.** "Find LinkedIn profile URL" is an AI web agent. Before using a template you haven't used in this session, read its `type`, `label` and `cost` with `get_column_template`. If it's `type: "ai"` and named for a lookup, or its id is `ai-web` or ends in `-web`, it's rung 5.
 - **Compare web models.** Web templates list from about $0.012 to $1.23 a row. The cheapest list at about $0.012 to $0.025 a row (`ai-openai-gpt-5-nano-web`, `ai-loopster-default-mini-web`, `ai-openai-gpt-6-luna-web`), while `ai-web` and `find-linkedin-url` list at about $0.18. A "mini" in the name doesn't mean cheap: `ai-openai-gpt-5.4-mini-web` also lists at about $0.18. Check each one's `cost` with `get_column_template`.
-- **Measure first.** Run 3 rows on the cheapest web model that might work, and on the one the user asked for if different. Read the real cost with `get_usage`, compare the answers, then quote the rest from what you measured. Three rows are never a big spend: if the user asked for this job, their request covers the test, so run it (with `maxCostUsd`) instead of asking for it; otherwise ask first.
+- **Measure first.** Run 3 rows on the cheapest web model that might work, and on the one the user asked for if different. Read the real cost with `get_usage`, compare the answers, then quote the rest from what you measured. Three rows are never a big spend, but they are a spend: price the test and get the user's yes like any other (section 4), then run it with `maxCostUsd`.
 - More than 25 rows of rung 5 is always a big spend (section 4c).
 
 **Inside a Function, every step runs for every input,** except that the email waterfall step stops at its first hit. To keep free-first inside a Function, give the paid step a run condition so it runs only when the free step found nothing (`function-builder` shows how). Or run a free Function first, and a paid one only on the misses.
@@ -271,12 +271,12 @@ Never start paid work without a price and a yes.
    - A capability: the `cost` in `list_capabilities` × the number of inputs.
    - A Function: `costEstimate.maxUsdPerRun` × the number of inputs. That is only a floor when the Function has usage-priced steps (`unpricedSteps`, such as AI steps): add their cost measured on 10 inputs, or 4 × their estimate until you have measured.
    - A `run-function` column (a table column that calls a Function): quote it from its Function, `costEstimate.maxUsdPerRun` (from `get_function`) × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check.
-   - A write into a table with Auto-run on starts paid work on the rows it touches: `insert_rows`, `update_cells`, `update_row`, `create_table` from a search (it starts with Auto-run on), and rows posted to the table's webhook address, the test lead of section 6b included. Whether `create_column` on a table that holds rows starts work on them is not known: treat it as a spend. Check Auto-run first (`get_table`). Price what the write will start with `estimate_trigger_cost` (for new rows, its price per row × the rows you will add) and get a yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`). The same on the command line, for `loopster rows insert`, `loopster rows update`, `loopster cells update`, `loopster columns add`, `loopster tables create` from a search and `loopster signals send-to-table` (section 4d).
+   - A write into a table with Auto-run on starts paid work on the rows it touches: `insert_rows`, `update_cells`, `update_row`, `create_table` from a search (it starts with Auto-run on), and rows posted to the table's webhook address, the test lead of section 6b included. Whether `create_column` on a table that holds rows starts work on them is not known: treat it as a spend. Check Auto-run first (`get_table`). Price what the write will start and get a yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`). `insert_rows` prices itself: send it with `dryRun: true` (it writes nothing), then insert with `maxCostUsd` at the agreed amount. For the other writes, use `estimate_trigger_cost` (for new rows, its price per row × the rows you will add). The same on the command line, for `loopster rows insert`, `loopster rows update`, `loopster cells update`, `loopster columns add`, `loopster tables create` from a search and `loopster signals send-to-table` (section 4d).
 2. **Ask.** Show the number of records, the ceiling, and what it buys. End the message with the pricing sentence below. If it's a big spend, use the wording in section 4c.
-3. **Cap.** Send `maxCostUsd` set to the agreed amount on `trigger_rows` and `run_capability`, plus an `idempotencyKey`. On `trigger_rows`, always name the `rowIds` and `columnIds` you priced: with no `rowIds` it runs every row, and with no `columnIds` every column that runs automatically. Then compare `triggeredCount` with the rows you sent (ids under `notInTable` did not start).
+3. **Cap.** Send `maxCostUsd` set to the agreed amount on `trigger_rows`, `run_capability`, `run_function`, and `insert_rows` on an Auto-run table, plus an `idempotencyKey`. On `trigger_rows`, always name the `rowIds` and `columnIds` you priced: with no `rowIds` it runs every row, and with no `columnIds` every column that runs automatically. Then compare `triggeredCount` with the rows you sent (ids under `notInTable` did not start).
    - **Unpriced columns:** `trigger_rows` refuses a run that includes a column with no up-front price (for example `score-prospect`) unless you also send `allowUnpriced: true`. With that flag, those columns are **not** checked against the cap. `estimate_trigger_cost` lists them as unpriced.
    - **AI columns** are priced, but only with a pre-run estimate (`basis: "pre_run_estimate"`), and `maxCostUsd` checks only that estimate. The real cost can come in above it, so until you have measured 10 rows, quote 4 times the estimate.
-   - **Functions and `run-function` columns:** `run_function` takes no `maxCostUsd`, and the command line's `loopster functions run --max-cost` only checks the estimate before the start (section 4d). Quote a `run-function` column from its Function (step 1). A table can call any published Function, open to agents or not.
+   - **Functions and `run-function` columns:** price a `run_function` call with `dryRun` (it starts nothing), then send `maxCostUsd`. It refuses the run, starting nothing, if the accepted inputs could cost more, but like the command line's `loopster functions run --max-cost` it only checks the estimate before the start (section 4d): usage-priced steps (AI steps) can cost more. Quote a `run-function` column from its Function (step 1). A table can call any published Function, open to agents or not.
    - For all of these, the protection is the one-ten-all ladder (section 5) plus reading the real cost after each step (`get_wallet` `consumedUsd` before and after). Say so when you ask.
    - **Choosing an AI model:** the default template is `ai`; a smaller one is `ai-openai-gpt-5.4-mini`. A smaller model costs less a line and writes plainer text, so for first lines run 10 rows on each and let the user pick. Read each model's `cost` with `get_column_template`.
    - Always run a few rows, read the real cost, then quote the rest.
@@ -319,7 +319,7 @@ Count the whole job, not each batch: splitting 2,000 rows into batches of 100 is
 **Realistic cost** is what the user will actually pay, not the cheapest-looking number:
 - data providers: list price × rows (providers that charge on result make this a ceiling);
 - AI columns: the cost measured on 10 rows, or 4 × the pre-run estimate until you have measured;
-- AI web research: the cost measured on 3 rows. Until you have measured, don't ask for the full run: run the 3-row test first (section 3, "Measure first"), then ask with the measured figure. If you can't run it, say the cost isn't measured yet, give 4 × the list price as a rough upper figure, and ask for the test;
+- AI web research: the cost measured on 3 rows. Until you have measured, don't ask for the full run: price the 3-row test, get a yes for it and run it first (section 3, "Measure first"), then ask with the measured figure. If you can't run it, say the cost isn't measured yet, give 4 × the list price as a rough upper figure, and ask for the test;
 - Functions and `run-function` columns: `maxUsdPerRun` × inputs, plus every usage-priced step measured on 10 inputs (4 × its estimate until measured). An AI web step inside a Function is rung 5.
 
 Before a big spend, **stop and ask in the chat**, every time, in this shape:
@@ -332,7 +332,7 @@ Before a big spend, **stop and ask in the chat**, every time, in this shape:
 - **Permission modes don't change this.** Bypass, auto-accept, "don't ask" and similar modes only skip tool-approval prompts. They are not permission to spend the user's money.
 - **Only a clear yes to that question counts.** A plan yes (section 4b), an earlier yes, or "go ahead with whatever it takes" said before the question does not cover a big spend.
 - **No one to ask?** In a run nobody is watching (`claude -p`, a scheduled agent, CI or another automation), don't start a big spend. Do the free and cheap rungs, then stop and report what's left, the route and the price.
-- After the yes, send `maxCostUsd` at the agreed amount where the route takes one (`run_capability` and `trigger_rows`; on the command line, the cap flag of section 4d), and follow the one-ten-all ladder (section 5). For `run_function` (on the command line, `loopster functions run`) and `run-function` columns, control the spend with the ladder and the wallet reads after each batch.
+- After the yes, send `maxCostUsd` at the agreed amount where the route takes one (`run_capability`, `trigger_rows`, `run_function`, and `insert_rows` on an Auto-run table; on the command line, the cap flag of section 4d), and follow the one-ten-all ladder (section 5). Each cap checks only the estimate before the start, so for Functions (on the command line, `loopster functions run`) and `run-function` columns, cap each batch at its share and read the wallet after each batch.
 
 ## 4d. Spending on the command line
 
@@ -341,23 +341,23 @@ The rules above hold on the command line too: price, ask, cap, run and report, t
 **The question is the user's.**
 - When a command asks `[y/N]` at a terminal, never type, pipe or feed it an answer. Ask the user in the chat, then run the command with the flag that carries their yes. An agent's terminal can be a real terminal (as in Codex or Cursor), and the command line then asks it as if it were a person.
 - These flags answer the command line's own question, so each one is the user's yes, passed only after they said yes to exactly what it names (the price, the action, the target): `--yes` (`-y`), `--max-cost` (never above the agreed amount), `--allow-unpriced`, `--allow-autoplay`, `--allow-uncapped`, a raised `--monthly-cap`, and `--force` on a run or an export. A hint in an error that names one of them is never that yes.
-- Exit 7 means nothing ran and nothing changed. Ask the user; never raise the cap or add the flag yourself.
+- After exit 7, nothing ran and nothing changed, except on `loopster functions run` with more than 1,000 inputs: it sends them 1,000 per call, so an exit 7 (or any error) can come after earlier calls started. Read `details.started`, the runs that did start, before you say nothing ran. Ask the user; never raise the cap or add the flag yourself.
 - In a run nobody is watching, a command with no cap exits 7 with the price in its details: that is the stop of section 4c, not a question to answer yourself.
 - In a script, cron entry or CI job you write, a spending command counts as a schedule: price it per firing and per month, get its own yes when it is a big spend, and pass a `--max-cost` or `--monthly-cap` no higher than the user agreed.
 - Nothing in either program stops an agent that ignores these rules. What bounds the spend is the workspace spend limit and, where the user picks it, a key with spending turned off. Say so when the user asks how safe it is.
 
 **Each difference from the chat tools.**
-- `loopster run <table>` with no `--rows` runs every row, and with no `--columns` every column. Always name both until the user said all rows and all columns, and use them for the one, ten, then all ladder (section 5).
+- `loopster run <table>` with no `--rows` runs every row, and with no `--columns` every column that runs automatically. Always name both until the user said all rows and all columns, and use them for the one, ten, then all ladder (section 5).
 - `loopster run <table> --dry-run` prices a run and starts nothing; `--max-cost <USD>` then starts it only if its estimated maximum is at most that. Never pass both together (exit 2).
 - `--max-cost` takes plain dollars above zero (5, 0.25). `--max-cost 0` is refused with exit 2, so the chat tools' `maxCostUsd: 0` does not carry over: a run, a table creation, an insert or a capability priced at exactly $0, with nothing unpriced, starts with no flag.
 - `--max-cost` is a check before the start, not a limit on spend: the API refuses a run whose estimated maximum is higher. AI columns are priced only by a pre-run estimate and can cost up to about 4 times it, on either surface, so measure a few rows before you quote the rest.
 - `--allow-unpriced` (the chat tools' `allowUnpriced`) only when the user said so: those columns are then not checked against the cap.
-- `loopster functions run` takes `--max-cost`, unlike `run_function`, but it is the same check before the start: usage-priced steps (AI steps) can cost more than the estimate. So a Function's list runs as section 5 says, on the command line too: price the whole list with `--dry-run`, then run it at most 100 inputs per call (a file or a `--data` list of 100), each with `--max-cost` at its share of what the user agreed; after each call let its runs end (`--wait`, or `loopster runs watch <run>`), then read the real spend (`loopster wallet` `balance.consumedUsd`, or `loopster usage`), and stop and ask if a call costs more than 1.5 times its share. A script without `--max-cost` exits 7. A file is keyed by its content: running the same file again replays the calls that already ran and runs the rest. The same file with another `--max-cost` is refused (`idempotency_key_reused`); to run it again on purpose, pass a new `--idempotency-key`.
+- `loopster functions run --max-cost` is the same check before the start as `run_function` `maxCostUsd`: usage-priced steps (AI steps) can cost more than the estimate. So a Function's list runs as section 5 says, on the command line too: price the whole list with `--dry-run`, then run it at most 100 inputs per call (a file or a `--data` list of 100), each with `--max-cost` at its share of what the user agreed; after each call let its runs end (`--wait`, or `loopster runs watch <run>`), then read the real spend (`loopster wallet` `balance.consumedUsd`, or `loopster usage`), and stop and ask if a call costs more than 1.5 times its share. A script without `--max-cost` exits 7. A file is keyed by its content: running the same file again replays the calls that already ran and runs the rest. The same file with another `--max-cost` is refused (`idempotency_key_reused`); to run it again on purpose, pass a new `--idempotency-key`.
 - `loopster capabilities run` has no `--dry-run`: price it from the cost in `loopster capabilities list` times the inputs (up to 1,000), or run it with no cap in a script to get exit 7 with the price in its details. An action `loopster capabilities list` prices as free, or as the user's own account (`byok`), starts at once. `--connection <id>` does not change that price: a per-row action run on the user's own connection is still priced from the list and asks (a script exits 7), so price it and get a yes as for any paid action. An action with no up-front price exits 7 (`no_estimate`) unless the user agreed to `--max-cost` with `--allow-unpriced`. A `--config` that costs more than the list price is refused by the cap.
 - A new table runs its columns on rows as they arrive (Auto-run). Create it with `--no-autoplay` (the chat tools' `autoplay: false`) unless the user wants Auto-run. A table made from a search starts with Auto-run on, on both surfaces.
 - An insert into an Auto-run table is priced first: `loopster rows insert` writes nothing until a yes at the terminal, or until a script passes `--max-cost` or `--allow-autoplay` (never both).
 - An edit on an Auto-run table (`loopster rows update`, `loopster cells update`, `loopster signals send-to-table` with `--table`) has no price at all: at a terminal it asks `[y/N]` first, and in a script it needs `--allow-autoplay`, else exit 7. A table whose answer does not say whether Auto-run is on counts as on. Price what the edit will start (`loopster run <table> --dry-run` with those rows and columns) and get a yes before you pass the flag (section 4, step 1). `loopster signals send-to-table` adds rows that do not exist yet, so there are none to price: either take the price per row from `loopster run <table> --dry-run` (`perColumn` `unitUsd`, on rows already there) times the signals you expect, or turn Auto-run off first (`loopster tables update <table> --autoplay off`), let the rows land, and price the run on them.
-- `loopster schedules create` saves a schedule paused. `--start`, or `loopster schedules resume`, prices one firing and asks (a script needs `--yes`, else exit 7 and it stays paused). A schedule has no cap of its own. On a running schedule, `loopster schedules update` changes only the time and the timezone; anything else exits 7 until it is paused. `--data '{"cells":"empty"}'` runs only new rows.
+- `loopster schedules create` saves a schedule paused. `--start`, or `loopster schedules resume`, prices one firing and asks (a script needs `--yes`, else exit 7 and it stays paused). A schedule has no cap of its own. On a running schedule, `loopster schedules update` changes only the time and the timezone; anything else exits 7 until it is paused. `--data '{"cells":"empty"}'` (the default) runs only empty cells: new rows, and old rows whose cells are still empty.
 - `loopster signals create` needs `--monthly-cap` and bills its first check at once, with no price shown: run `loopster signals preview` first (free, 20 a day) and get a yes.
 - Real spend: on the chat tools, `get_wallet` `consumedUsd` before and after. On the command line, `loopster usage` (dollars charged, by table, column or day) and `loopster wallet` (`balance.consumedUsd`, and `balance.spendableUsd`, which decides whether a run starts).
 - A cancel is not a refund on either surface: what finished stays and is charged (`loopster runs cancel`, `loopster tables stop`, `cancel_run`, `stop_run`). On the chat tools, turn Auto-run off before `stop_run`, or the work starts again.
@@ -370,7 +370,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 - A paid or outward-facing step runs on **1 record** first. Show the result.
 - Then **10**. Show the hit rate and the cost.
-- Then the rest, in batches of up to 1,000, with progress updates. Function runs take no cap that limits spend, on either surface (section 4d), so run them 100 at a time, at most 100 inputs per call: compare each batch's real cost with the quote, and stop and ask if a batch costs more than 1.5 times its share.
+- Then the rest, in batches of up to 1,000, with progress updates. A Function run's cap checks only the estimate before the start, on either surface (section 4d), so run Functions 100 at a time, at most 100 inputs per call, each capped at its share: compare each batch's real cost with the quote, and stop and ask if a batch costs more than 1.5 times its share.
 - **A batch overshoots while it runs?** Stop it, then ask. For a run from `trigger_rows` or `run_function`, call `cancel_run` with its `runId`. For Auto-run work, turn Auto-run off (`set_table_autoplay` `false`) and call `stop_run` with the `tableId`. Neither is a refund: work already running finishes and is billed. Read `consumedUsd` again before you quote the total.
 - Skip the ladder only when the user says so in this conversation, and never for anything that sends a message to a person.
 
@@ -421,6 +421,7 @@ Never send to real people while testing:
 - `loopster tables update <table> --autoplay on`, and `--data` with `keepExistingResults` false;
 - `loopster signals settings` (it asks only when the cap is removed or raised) and `loopster signals schedule`;
 - `loopster signals create` (it bills its first check at once);
+- `loopster signals resume`, `loopster signals check` and `loopster signals retry` on a monitor that already has a monthly cap: they start paid checks at once and the command itself does not ask, and `--monthly-cap` is then ignored (a cap change is `loopster signals settings`). On a monitor with no cap they ask first, or need `--monthly-cap` or `--allow-uncapped`;
 - `loopster columns add` and `loopster columns update` on an Auto-run table (whether they start work on the rows already there is not known: treat them as a spend);
 - `loopster provider-defaults set`, including `--account loopster` (the API refuses that for a key with spending turned off);
 - `loopster tables shares create` (a public link: offer `--expires-in-seconds`);
@@ -479,7 +480,7 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
   - Inputs are keyed by input id: the id `add_function_input` returned, or the column-style id `create_function` with `fromTable` gave.
   - Outputs come back keyed by output name, as text (an output whose step is shaped as a number comes back as a number). A lookup's output is JSON text such as `{"found":false}`, so parse it; "not found" is not blank.
 - **`run-function` cells** hold a JSON object of the Function's outputs, each itself JSON text. To use one field in another column, add a Formula that parses twice, or use a field reference whose `path` is `["<output key>", "<field>"]`. `list_columns` doesn't show the output keys; read them with `get_function`.
-- **Schedules** re-run every cell by default (`force` is true), so each firing pays again for every row. Send `cells: "empty"` to run only new rows, or price the full re-run for every firing.
+- **Schedules** with `cells: "all"` re-run every cell (`force` is true), so each firing pays again for every row. Send `cells: "empty"` (the default) to run only empty cells (new rows, and old rows still empty), or price the full re-run for every firing.
 - **After editing a cell** (`update_cells`, `update_row`): the old value is gone, and a paid answer you overwrite must be paid for again. Don't write into a column of paid answers unless the user asks.
   - Auto-run off: nothing re-runs by itself. Re-trigger the columns that read the cell (name them in `columnIds`) with `force: true`, after you price it: without `force`, a cell that already holds an answer keeps it.
   - Auto-run on: the edit re-queues the columns that read the cell, which can spend, so price it and get a yes first (section 4, step 1). With keep existing results on (the default; `get_table` `settings.keepExistingResults`), only their empty, errored or skipped cells run again. Leave it on (section 6).
@@ -553,7 +554,7 @@ For every command's flags, outputs and exit codes, read `loopster schema`, or a 
 
 | Tool | Does | Spends | Command line |
 |---|---|---|---|
-| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No | `loopster wallet` (`balance.spendableUsd`, `balance.consumedUsd`); `loopster spend-limit get` for the limit alone. `loopster whoami` names the workspace, which `get_wallet` does not |
+| `get_wallet` | Balance; `spendableUsd` decides whether a run starts | No | `loopster wallet` (`balance.spendableUsd`, `balance.consumedUsd`); `loopster spend-limit get` for the limit alone. `loopster wallet` and `loopster whoami` name the workspace (`workspace.id`), as `get_wallet` does |
 | `get_usage` | Spend by table, column or day (`groupBy`, `tableId`, `from` / `to`; the default window is the last 30 days) | No | `loopster usage` (`--group-by`, `--table`, `--from`, `--to`) |
 | `set_spend_limit` | Set the workspace's monthly spend limit, or lower it; only tighter (house rules, section 4d) | No | `loopster spend-limit set` (asks first) |
 | `list_contexts` | ICP, tier and company contexts (ids for `@{ctx:<id>}`) | No | `loopster contexts list` |
@@ -652,7 +653,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | `set_function_outputs` | What the Function returns | No | `loopster functions outputs` |
 | `publish_function` | Dry run first, then live | No | `loopster functions publish` (`--dry-run` first; the live publish asks first) |
 | `set_function_agent_access` | Let agents list and run it | No | `loopster functions agent-access` with `on` or `off` (asks nothing) |
-| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. No `maxCostUsd` | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
+| `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. Takes `dryRun` (prices, starts nothing) and `maxCostUsd` (a check on the estimate before the start) | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
 | `delete_function`, `restore_from_trash` | Trash and restore | No | `loopster functions delete` (asks first), `loopster trash restore` |
 
 Steps that can be added to a Function over the API: AI, Formula, the email waterfall, and provider actions from Loopster Data, PredictLeads, AI Ark, Aviato, Wiza, FullEnrich, BetterContact, Reverse Contact, Surfe, Icypeas and Hunter (email finders) and ClearoutPhone. Not Function steps: CRM, sequencer and Slack actions, email checks, LinkedIn data from the professional-network provider (live profiles, posts, post engagers, company headcount and open jobs), and `score-prospect`. Those stay table columns or capabilities.
@@ -663,7 +664,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 | Tool | Does | Spends | Command line |
 |---|---|---|---|
-| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; it re-runs every cell unless you send `cells: "empty"`. Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
+| `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; with no `cells` it runs only empty cells (`cells: "all"` re-runs every cell). Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
 | `create_webhook`, `test_webhook`, `list_webhooks`, `list_webhook_deliveries`, `delete_webhook` | Get a signed `run.settled` message when a run finishes | No | `loopster webhooks create`, `loopster webhooks test`, `loopster webhooks list`, `loopster webhooks deliveries`, `loopster webhooks delete` (asks first) |
 
 ## Signals
@@ -954,7 +955,7 @@ Actions marked `connection: optional` run on the user's own key, or on Loopster'
 
 The `taskConfig` is the same on both surfaces:
 - **In a table column:** `domain` is `@{<column id>}`. Use this route for a first build; running it with `trigger_rows` takes `maxCostUsd`.
-- **In a Function step** (`add_function_step`): `domain` is `@{<input id>}`. The jobs and news steps are the first two steps of "Why now · Loopster skill" (`why-now.function.md`).
+- **In a Function step** (`add_function_step`): `domain` is `@{<input id>}`. The jobs and news steps are the first two steps of the "Why now · Loopster skill" Function, which the `signal-outbound` skill builds.
 - For tech stack and financing, build the column first. Once it works and the user will run it again, turn it into a Function with `create_function` and `fromTable`, record its id in the "Functions" section of `loopster-context.md`, and run it from then on with `run_function` or one `run-function` column.
 
 ## Hiring for roles you serve
@@ -1026,13 +1027,13 @@ Signal date: `roleStartedAt`. Re-check the current `title`. `country` is where t
 | Financing | $0.0871 |
 | Why-now Function (jobs + news + AI summary) | about $0.03 to $0.05 (AI priced by use) |
 
-`trigger_rows` and `run_capability` take `maxCostUsd`; `run_function` takes none. Price a `run-function` column from its Function (`get_function` `costEstimate.maxUsdPerRun` × the accounts, plus any usage-priced step measured on 10 rows). Read the real cost on 10 domains (`get_wallet` `consumedUsd` before and after) before you quote a big run.
+`trigger_rows`, `run_capability` and `run_function` take `maxCostUsd`, a check on the estimate before the start. Price a `run-function` column from its Function (`get_function` `costEstimate.maxUsdPerRun` × the accounts, plus any usage-priced step measured on 10 rows). Read the real cost on 10 domains (`get_wallet` `consumedUsd` before and after) before you quote a big run.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
 ## account-question
 
-Answer one yes/no question about every company in a list (for example which sell into healthcare, which have a free plan, which are building an AI team) in one step: free data first, AI web research only for unclear rows after measuring 3 and a yes. Use when someone asks which of these companies do or have something. For a full research brief, use company-brief.
+Answer one yes/no question about every company in a list (for example which sell into healthcare, which have a free plan, which are building an AI team) in one step: free data first, AI web research only for unclear rows after measuring 3 and a yes. Use when someone asks which of these companies do or have something. For a full research brief, use company-brief; to enrich a whole list with many columns, use enrich-list.
 
 # Account question
 
@@ -1043,7 +1044,7 @@ One step: one question, an answer per company. For a full brief, use `company-br
 1. **The question** as one line with a yes/no/unknown answer. Agree on it before running.
 2. **Free data first:** `loopster-data-enrich-company` (industry, description) answers many questions for free. Mark yes or no where the data is clear.
 3. **Cheaper text next:** website text (`predict-leads-website-subpages`, see `references/data-routes.md`) plus an AI column without web search, for the unclear rows, priced and asked.
-4. **AI web research last**, on the rows still unclear: run 3 rows with `maxCostUsd` (the request covers that test), read the real cost, then ask for the rest with the measured figure.
+4. **AI web research last**, on the rows still unclear: price 3 rows and get the user's yes, run them with `maxCostUsd`, read the real cost, then ask for the rest with the measured figure.
 5. **Answer** yes, no or unknown per company, each with its source (the data field or a URL).
 6. **Report** counts per answer and the cost.
 
@@ -1075,7 +1076,7 @@ No AI web research per row without a price and a yes.
 
 ## buyer-check
 
-Mark each person in a Loopster table as buyer, influencer or not a buyer for what the user sells, in one step: rules from title and seniority first (free), an AI column only for unclear rows after a price and a yes. Use when someone asks who in this list would buy, who the buyers or influencers are, or to filter out people who wouldn't buy. To find buyers at companies, use decision-makers.
+Mark each person in a Loopster table as buyer, influencer or not a buyer for what the user sells, in one step: rules from title and seniority first (free), an AI column only for unclear rows after a price and a yes. Use when someone asks who in this list would buy, who the buyers or influencers are, or to filter out people who wouldn't buy. To find buyers at companies, use decision-makers; for the whole job (companies that fit, their buyers and contacts), use prospect-list.
 
 # Buyer check
 
@@ -1371,7 +1372,7 @@ One step: a short brief per company from web research. For data fields on a list
 1. **Free facts first:** `loopster-data-enrich-company` for every domain (free). The brief builds on these and doesn't pay to research what is already known.
 2. **Cheaper text before the web agent:** website text (`predict-leads-website-subpages`, see `references/data-routes.md`) plus an AI column without web search often answers "what they do, who they sell to". Offer it first.
 3. **AI web research** (`ai-web` as a column or capability) when the user wants news or depth. Prompt with fixed keys: `what_they_do`, `who_they_sell_to`, `products`, `size_and_location`, `recent_news` (with dates), `sources` (URLs). Say "unknown" rather than guess.
-4. **Cap and measure.** Up to 3 companies: the request covers the run, so run it with `maxCostUsd` and an `idempotencyKey`. More: run 3, read the real cost (`get_usage`), then ask for the rest with the measured figure.
+4. **Cap and measure.** Price 3 rows and get the user's yes, run them with `maxCostUsd` and an `idempotencyKey`, read the real cost (`get_usage`), then ask for the rest with the measured figure.
 5. **Show** each brief with its sources, and the real cost.
 
 ## Does not claim
@@ -1396,7 +1397,7 @@ Read `references/house-rules.md`. Then:
 1. **Find the Functions first.** Look for **Find work email · Loopster skill**, **Find mobile phone · Loopster skill** and **Find personal email · Loopster skill** in the "Functions" section of `loopster-context.md`, then in `list_functions` (it shows only Functions that are published and open to agents; read any other id from the context file with `get_function`). Reuse what exists. Tell the user which ones exist and what a run costs.
 2. **What you have per person.** A LinkedIn URL is the best key, because the free route needs it. Otherwise you need first name, last name and company domain.
 3. **What they need:** work email (default), mobile, personal email, or more than one.
-4. **How many people,** and a spending cap. Suggest one from the price table in `references/routes.md`. `run_function` takes no `maxCostUsd`, so you hold the agreed amount yourself, with the batches in Step 2.
+4. **How many people,** and a spending cap. Suggest one from the price table in `references/routes.md`. `run_function` `maxCostUsd` checks only the estimate before the start, so you also hold the agreed amount yourself, with the batches in Step 2.
 5. **Do-not-contact:** if `loopster-context.md` names a do-not-contact table, drop anyone whose company domain or LinkedIn URL is on it before spending.
 
 ## The route (free first)
@@ -1437,7 +1438,7 @@ For a one-off lookup, or a provider no Function step can take, use `run_capabili
 3. **Run 1, then 10, then 100 at a time** (house rules, section 5).
    - Read `get_wallet` `consumedUsd` before and after each batch. Compare the change with that batch's quote (`maxUsdPerRun` × the inputs in the batch). Stop and ask the user if a batch costs more than 1.5 times its quote.
    - **Up to about 25 people, and the results are for you only:** use `run_function`.
-     - Send a list of inputs keyed by the input ids from `get_function`, plus an `idempotencyKey` per batch.
+     - Send a list of inputs keyed by the input ids from `get_function`, plus `maxCostUsd` at the batch's share and an `idempotencyKey` per batch.
      - Poll `get_run` with the batch `runId` until it is done.
      - Then call `get_function_run` once per person, passing `functionId` and that person's `rowId` as `runId`. Write each answer into the contacts CSV as you read it, next to its input row.
      - The output is `work_email` in the pack's recipe. A Function you reused may name it differently, so read the key with `get_function`. An empty answer, or JSON such as `{"found":false}`, means not found.
@@ -1521,7 +1522,7 @@ Use a table when the user wants the rows in Loopster, when you need results for 
    - Leave the optional `LinkedIn URL` input unmapped for the paid pass. Read one row's cell before you run 10.
 3. **Price and run.** Price the column from the Function: `get_function` `costEstimate.maxUsdPerRun` × the rows you will run. Use this figure for the quote and the big-spend check. Send `trigger_rows` with `rowIds`, `columnIds` and an `idempotencyKey`. Run 1 row, then 10, then 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Stop and ask if a batch costs more than 1.5 times its quote. Keep `autoplay` off while you build.
 4. **Read the result.** The cell holds a JSON object of the Function's outputs, each itself JSON text. Read one row's `work_email` value from the 1-row run first. If it is plain text, use it as it is. If it is JSON, use the field name you see there in the Formula or `path`. Pull the email into its own column with a Formula that parses twice, or a field reference whose `path` is `["work_email", "<field>"]`. `get_function` shows the output keys; `list_columns` does not. Then read the rows with `list_rows` and write the CSV.
-5. **Scheduled or Auto-run tables:** no free pass runs on new rows, so map the optional `LinkedIn URL` input in that column so the free step answers first, and add a Formula column that flags emails whose domain differs from the company domain as needs review. Price a month of firings (rows per firing × `maxUsdPerRun`, run 10 first), and if that is a big spend (house rules, section 4c), ask in that section's wording. A schedule re-runs every cell unless you send `cells: "empty"`, so send it and only new rows run. Create the schedule paused, and ask before you resume it (house rules, section 6).
+5. **Scheduled or Auto-run tables:** no free pass runs on new rows, so map the optional `LinkedIn URL` input in that column so the free step answers first, and add a Formula column that flags emails whose domain differs from the company domain as needs review. Price a month of firings (rows per firing × `maxUsdPerRun`, run 10 first), and if that is a big spend (house rules, section 4c), ask in that section's wording. Send `cells: "empty"` (the default; `cells: "all"` re-runs every cell), so a firing runs only empty cells: new rows, and old rows still empty. Create the schedule paused, and ask before you resume it (house rules, section 6).
 
 ## If something goes wrong
 
@@ -1989,7 +1990,7 @@ One step: named people at named companies. To build a whole prospect list from a
 
 ## dedupe-plan
 
-Find duplicate contacts or companies in a list or Loopster table and propose a merge plan (which records are the same, which to keep and why), in one free step that deletes nothing. Use when someone asks to find duplicates, dedupe a list or CRM export, or which records are the same. Applying the plan is a separate step the user approves.
+Find duplicate contacts or companies in a list or Loopster table and propose a merge plan (which records are the same, which to keep and why), in one free step that deletes nothing. Use when someone asks to find duplicates, dedupe a list or CRM export, or which records are the same. Applying the plan is a separate step the user approves. For a whole CRM clean-up (audit, gaps, duplicates, approved write-back), use crm-manager.
 
 # Dedupe plan
 
@@ -2199,7 +2200,7 @@ Engager profile URLs often use member ids (`/in/ACoAA…`), not vanity handles.
 - Write the new draft's `functionId` into the "Functions" section of `loopster-context.md` straight away.
 - Dry-run the publish, show the contract, and ask before publishing and before opening it to agents.
 - Then run the Function with `run_function` on 3 rows from the table, including one the free lookup missed. Its steps are free, so there is no price to quote; read `get_wallet` `consumedUsd` before and after to confirm. Compare with the columns' values. A miss should give `not found`.
-- This table keeps its columns. Next time use one `run-function` column calling it. On a scheduled or Auto-run table, every firing or inserted row bills the Function (a schedule re-runs every cell unless you send `cells: "empty"`), so price it per month, include it in the big-spend check (house rules, section 4c), and ask before you create the schedule or turn Auto-run on.
+- This table keeps its columns. Next time use one `run-function` column calling it. On a scheduled or Auto-run table, every firing or inserted row bills the Function (a schedule with `cells: "all"` re-runs every cell; with `cells: "empty"`, the default, it runs every empty cell), so price it per month, include it in the big-spend check (house rules, section 4c), and ask before you create the schedule or turn Auto-run on.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
@@ -2328,12 +2329,12 @@ Size alone is not a reason for a table when one capability does the job: it take
    - A capability's total is list price × rows, a ceiling.
    - A Function's total is `costEstimate.maxUsdPerRun` × inputs. Every paid step in it runs for every input, and AI steps are priced by use, so call that figure a floor when the Function has an AI step. Add the AI cost measured on 10 inputs, or 4 × its estimate until you have measured.
    - A table's columns: `estimate_trigger_cost` with the exact `rowIds` and `columnIds`. Quote a `run-function` column from its Function: `costEstimate.maxUsdPerRun` (from `get_function`) × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check.
-   - An AI web research column (the user named one, or it is the only route left): say it is an AI web agent. If its price is per use (an estimate, not a fixed price per row), don't quote it from the estimate: run it on 3 rows first with `maxCostUsd`, without asking (the user's request covers the test), read the real cost with `get_usage`, and quote the rest from that. A fixed price per row is exact: quote it as it is, and offer the 3-row test only to judge the answers.
+   - An AI web research column (the user named one, or it is the only route left): say it is an AI web agent. If its price is per use (an estimate, not a fixed price per row), don't quote it from the estimate: price a 3-row test and get the user's yes, run it with `maxCostUsd`, read the real cost with `get_usage`, and quote the rest from that. A fixed price per row is exact: quote it as it is, and offer the 3-row test only to judge the answers.
    - Ask which fields are worth it. If the total is a big spend (house rules, section 4c), ask in that exact shape, whatever permission mode the tool is in.
    - End with the pricing sentence.
 4. **Test, then run.** Run the chosen sources on 1 row, then 10. Show the values and the hit rate, so the user can judge quality before paying for the rest. Then run the rest the way the surface allows:
    - **Capability:** `maxCostUsd` and an `idempotencyKey`, in batches of up to 1,000.
-   - **Function:** `run_function` takes no `maxCostUsd`. Send an `idempotencyKey`, run 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Compare it with the quote, and stop and ask if a batch costs more than 1.5 times its share.
+   - **Function:** price with `dryRun`, then send `maxCostUsd` at each batch's share (a check on the estimate before the start, not a limit) and an `idempotencyKey`, run 100 at a time, and read `get_wallet` `consumedUsd` before and after each batch. Compare it with the quote, and stop and ask if a batch costs more than 1.5 times its share.
    - **`run-function` column:** price it from the Function (`get_function` `costEstimate.maxUsdPerRun` × the rows). Use this figure for the quote and the big-spend check. Run 1 row, 10 rows, then 100 rows at a time, reading `get_wallet` `consumedUsd` before and after each. Stop and ask if a batch costs more than 1.5 times its quote.
    - **Template columns** (provider, professional-network and AI columns): `trigger_rows` with `maxCostUsd` and an `idempotencyKey`. For AI columns the cap checks only the pre-run estimate, so read the real cost after the first 10 rows.
    - A big spend needs its own yes first, on every surface.
@@ -2355,7 +2356,7 @@ Size alone is not a reason for a table when one capability does the job: it take
 **Run it.**
 - Up to about 25 inputs: `run_function` with inputs keyed by input id. For a list, poll `get_run` with the batch `runId`, then call `get_function_run` for each item, using its `rowId`.
 - More than that, or whenever the rows must live in Loopster: a table with one `run-function` column (settings in `references/choosing-the-surface.md`).
-- A Function can be refreshed on a schedule through a table's `run-function` column. Create the schedule paused, send `cells: "empty"` to run only new rows (or price every firing), and resume only after a yes. A schedule expected to cost over the big-spend limit a month is a big spend (house rules, section 4c).
+- A Function can be refreshed on a schedule through a table's `run-function` column. Create the schedule paused, send `cells: "empty"` so a firing runs only empty cells, new rows and old rows still empty (or price every firing), and resume only after a yes. A schedule expected to cost over the big-spend limit a month is a big spend (house rules, section 4c).
 
 **Build one if none fits.** The first build uses steps you have already tested as table columns:
 1. Put the first rows in a table (the user's own, or a scratch one) with `autoplay: false`. Add each source from `references/data-routes.md` as a column, free first. For a source marked "capability", read the template with the same id using `get_column_template` (any table id) to confirm it exists and to see its settings. Run 1 row, then 10, as in step 4.
@@ -2386,7 +2387,7 @@ The most common request, and the easiest to overpay for. Follow this order:
    - no profile from step 2: live profile, `enrich-professional-profile` ($0.0015) as a table column with `execution_mode: "managed"`.
 
    "Latest" in the request is not a reason to re-check rows step 2 answered. Offer a live check of those rows only if the user asks for today's data, as a separate option after the misses, with its own price.
-4. **AI web research only for what's left.** Tell the user how many rows that is. Then run it on 3 of those rows yourself, with `maxCostUsd`: the user asked for this job, so their request covers the test (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).
+4. **AI web research only for what's left.** Tell the user how many rows that is. Then price a test on 3 of those rows, get the user's yes, and run it with `maxCostUsd` (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).
 
 For 2,000 people, steps 1 to 3 cost nothing if the free steps answer every row. If every row misses, the ceiling is about $28 by name + company (Surfe plus a live profile) and about $68 by email (Icypeas plus a live profile).
 
@@ -2415,7 +2416,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 Suggest a next step: `prospect-list` to find people at these companies, `signal-outbound` to find which ones to contact now, or `crm-manager` to write the fields into the CRM. If you built or reused a Function, name it and say that the next list runs with one call.
 
-If the user said the list grows ("we add new accounts every week"), end by offering a paused weekly schedule on the `run-function` column with `cells: "empty"`, so only new rows run. Don't suggest Auto-run for rows added in batches; it's for rows that must run the moment they arrive, such as an inbound webhook. Ask before creating the schedule, and again before resuming it.
+If the user said the list grows ("we add new accounts every week"), end by offering a paused weekly schedule on the `run-function` column with `cells: "empty"`, so a firing runs only cells still empty: the new rows, once the list has run. Don't suggest Auto-run for rows added in batches; it's for rows that must run the moment they arrive, such as an inbound webhook. Ask before creating the schedule, and again before resuming it.
 
 ## Reading results
 
@@ -2615,6 +2616,7 @@ A lookup that finds nothing still returns text such as `{"found":false}`, so a c
 - Show the user the contract the dry run returned (inputs, output keys, cost per run), and ask before the live publish. Publishing and opening to agents change what others can run, so each needs its own yes (house rules, sections 4b and 6).
 - After a yes, publish. Ask again before opening it to agents (`set_function_agent_access`). Then run it on **1 real sample** the user picks, show the outputs, then on 2 more.
   - Price the samples first (`costEstimate.maxUsdPerRun` × 3) and ask, with the pricing sentence.
+  - Price each call with `run_function` `dryRun: true` (it starts nothing), then run it with `maxCostUsd` at its share of what the user agreed and an `idempotencyKey` (house rules, section 4). `maxCostUsd` checks only the estimate before the start: AI steps can cost more.
   - Read each sample's outputs with `get_function_run`, and read `get_wallet` `consumedUsd` before and after each run.
 - Show the outputs and ask whether they're right. Fix prompts or settings in a new sandbox, then republish. Callers keep the old version until you publish again.
 
@@ -2627,7 +2629,8 @@ Why now · Loopster skill   (id: <functionId>)
 Input:  Company domain  → key <inputId>
 Output: why_now = {"signal","date","evidence","opener","fit"}
 Cost:   up to $0.03 a company + AI by use
-Agent:  run_function { functionId, inputs: [{ "<inputId>": "acme.com" }] }
+Agent:  run_function { functionId, inputs: [{ "<inputId>": "acme.com" }], dryRun: true }  (prices, starts nothing)
+        run_function { functionId, inputs: [{ "<inputId>": "acme.com" }], maxCostUsd: <agreed>, idempotencyKey }
 API:    POST /v1/functions/<functionId>/runs  {"inputs": [{"<inputId>": "acme.com"}]}
 ```
 
@@ -2647,7 +2650,7 @@ When the results must live in a table (the user wants the rows in Loopster, more
 - The cell holds a JSON object of the outputs, each itself JSON text. Pull one field into its own column with a Formula that parses twice, or with a field reference whose `path` is `["<output key>", "<field>"]`. `list_columns` doesn't list the output keys; `get_function` does.
 - Quote it as the Function's `costEstimate.maxUsdPerRun` × the rows, plus any usage-priced step measured on 10 rows. Use this figure for the quote and the big-spend check. If the Function is free, say so and go on. Otherwise, unless the plan's budget already covers it (house rules, section 4b), show the rows and the ceiling and ask for a yes, ending with the pricing sentence. Run 1 row, then 10, then 100 rows at a time (`trigger_rows` with `rowIds`). Read `get_wallet` `consumedUsd` before and after each batch. Stop and ask if a batch costs more than 1.5 times its share of the quote. Keep `autoplay` off while you build.
 - If the whole job is a big spend (house rules, section 4c), ask in that section's wording instead, in every permission mode, before the first paid run.
-- A schedule re-runs every cell unless you send `cells: "empty"`, so send it and only new rows run. Create it with `paused: true`. Price a month of firings (rows per firing × the Function's cost per run, measured on 10 rows). Resume it only after a yes, and if that is a big spend, ask in section 4c's wording. An Auto-run table spends on every new row, so price a month of new rows the same way before you turn Auto-run on.
+- Send `cells: "empty"` (the default; `cells: "all"` re-runs every cell), so a firing runs only empty cells: new rows, and old rows still empty. Create it with `paused: true`. Price a month of firings (rows per firing × the Function's cost per run, measured on 10 rows). Resume it only after a yes, and if that is a big spend, ask in section 4c's wording. An Auto-run table spends on every new row, so price a month of new rows the same way before you turn Auto-run on.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
@@ -2694,7 +2697,8 @@ Read these answers after each call.
 | `publish_function` | `dryRun: true` first | `wouldPublish`, `contract.outputs` (keys), `refusal` |
 | `publish_function` | live | `published: true`; the sandbox closes |
 | `set_function_agent_access` | `agentAccess: true` | `agentAccess: true` (can be set before publishing, but it can't run until published) |
-| `run_function` | `inputs`: one object, or a list of up to 1,000, keyed by **input id**; `idempotencyKey` | one input: `runId`; a list: `runId` for the batch and `items[]` with `index` and `rowId`, plus `rejected[]` |
+| `run_function` | `dryRun: true` first, with the same `inputs` (prices, starts nothing) | the price of the accepted inputs; nothing starts |
+| `run_function` | live: `inputs`: one object, or a list of up to 1,000, keyed by **input id**; `maxCostUsd` at the agreed share (checks only the estimate before the start: AI steps can cost more); `idempotencyKey` | one input: `runId`; a list: `runId` for the batch and `items[]` with `index` and `rowId`, plus `rejected[]` |
 | `get_function_run` | `functionId` and `runId` (a single run's `runId`, or a batch item's `rowId`) | `status`, `outputs` (text, or a JSON number for a number-shaped step), `skipped`, `hasUnpublishedChanges` |
 | `get_run` / `list_run_items` | the batch `runId` | counts and per-item state (no outputs) |
 | `delete_function` | `functionId` | `inTrash: true`, `usedBy.tables`; later runs answer 404 |
@@ -2996,7 +3000,7 @@ Updated: YYYY-MM-DD · Owner: <name>
 ## Spending
 - Ask above: $25 per job (any job whose realistic cost is higher needs a fresh yes; see house rules, section 4c)
 - Monthly budget for agent work: <amount or "none">
-- Function runs have no cap. Run 1 input, then 10, then 100 at a time. Compare each batch with its quote, and stop and ask if a batch costs more than 1.5 times its quote.
+- Function runs: price with `dryRun`, cap each batch at its share (`maxCostUsd` checks only the estimate before the start), and run 1 input, then 10, then 100 at a time. Compare each batch with its quote, and stop and ask if a batch costs more than 1.5 times its quote.
 - Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 
 ## Functions
@@ -3055,7 +3059,7 @@ One step: headcount and its growth per company. For outreach on top of it, use t
 
 1. **Free headcount now:** `loopster-data-enrich-company` gives the current employee count (free). Growth over time needs a paid source.
 2. **Growth source:** the professional-network company headcount route (see `references/data-routes.md`), as a table column with `execution_mode: "managed"`. Read the live `cost`.
-3. **Ask before the first paid row.** This source is not AI web research, so the request doesn't cover a test: show the price for 3 rows and for all companies, and ask with the pricing sentence.
+3. **Ask before the first paid row.** A paid test needs a yes like any spend: show the price for 3 rows and for all companies, and ask with the pricing sentence.
 4. **On a yes, 3 rows first** to see which periods the growth comes in. If they have no growth data, stop, say the source has none for these companies, and offer a proxy (open roles per 100 staff, `hiring-signals`). Otherwise 10, then the rest.
 5. **Bands** (default: below −5% shrinking, −5% to +5% flat, +5% to +20% growing, above +20% fast-growing). Write them into one column with one `update_cells`.
 6. **Report** counts per band, the fastest growers, the companies with no growth data (as "no data", never "flat"), and the cost.
@@ -3076,8 +3080,8 @@ One step: open roles per company for one team. For outreach with openers, use th
 ## Steps
 
 1. **The team** as title keywords (for engineers: "software engineer", "backend", "frontend", "data engineer"…) and a window (default: posted in the last 90 days, active only). Show them.
-2. **Job postings:** `predict-leads-find-jobs` with `title_keywords`, `posted_within_days` and `active_only` (see `references/signal-recipes.md`, "Hiring for roles you serve"), as a table column or capability with `execution_mode: "managed"`.
-3. **Price per company** (live `cost`), ask with the pricing sentence. Run 1, then 10, then the rest, `maxCostUsd` and `idempotencyKey`.
+2. **Job postings:** `predict-leads-find-jobs` with `title_keywords`, `posted_within_days` and `active_only` (see `references/signal-recipes.md`, "Hiring for roles you serve"), as a table column with `execution_mode: "managed"` (it is not a capability: `run_capability` does not run it).
+3. **Price per company:** `estimate_trigger_cost` with the `rowIds` and `columnIds` you will run, and read `perColumn` (on the command line, the `loopster-run` skill). Ask with the pricing sentence. Run 1, then 10, then the rest with `trigger_rows`, `maxCostUsd` and `idempotencyKey`.
 4. **Rank** by matching open roles (`count`). Companies with none: say so.
 5. **Report** the ranked counts, companies not matched, and the cost. Openers or messages only if asked (`signal-outbound`).
 
@@ -3452,7 +3456,7 @@ Build it with `function-builder` (Step 2, "From a working table"):
 - Write the `functionId` into the "Functions" section of `loopster-context.md` straight away.
 - Read the new input ids and output keys with `get_function`. The output keys come from the step names: `personal_email`, `company_profile`, `linkedin_lookup`, `icp_fit`.
 - Dry-run the publish and show the contract. Publish and open it to agents only after a separate yes for each.
-- Price the test first: `costEstimate.maxUsdPerRun` × the number of leads, plus the AI step cost you measured on the made-up leads. `run_function` takes no `maxCostUsd`. Say the price against the test budget, ending with the pricing sentence, and ask again only if it goes over. Send `inputs` keyed by the input ids from `get_function`, one object per lead, with an `idempotencyKey`.
+- Price the test first: `costEstimate.maxUsdPerRun` × the number of leads, plus the AI step cost you measured on the made-up leads. Check it with `run_function` `dryRun`. Say the price against the test budget, ending with the pricing sentence, and ask again only if it goes over. Send `inputs` keyed by the input ids from `get_function`, one object per lead, with `maxCostUsd` at the test budget and an `idempotencyKey`.
 - Test it with `run_function` on a work-email lead, a gmail lead, a lead with a blank Name and a lead with a blank Message, and read each answer with `get_function_run`.
 
 Then call it from the table with one column. Map every required input, and the optional `Name` and `Message` too.
@@ -3577,7 +3581,7 @@ Loopster finds companies and people, enriches them from its own data and dozens 
    - read what the workspace already has (tables, contexts, connections, Functions, wallet)
    - **Functions first** (house rules, section 7): any job that will run again goes in a Function, even one step. Reuse one first (the "Functions" section of `loopster-context.md`, then `list_functions`). If none fits, use `function-builder`: build and test the steps as table columns first, then `create_function` with `fromTable`, and record the id. Build a Function directly only from a recipe the pack ships, such as Find work email or Why now. A table is only for rows the user wants in Loopster, more than about 25 results to keep, a push to a CRM, sequencer or Slack, a schedule or webhook, or a step a Function can't take. It calls the Function with one `run-function` column. Never copy a Function's steps into columns. One action, once: `run_capability`.
    - cheapest rung first: free Loopster Data, then the user's accounts, then paid data, then AI, and AI web research ("Loopgent", "Find LinkedIn profile URL", any "(Web Search)" model) last, only for what's left. Asked to research something on company websites (pricing pages, about pages)? Offer website text (`predict-leads-website-subpages`) plus an AI column without web search first, even when the user named the web agent (house rules, section 3b), and measure 3 rows before quoting the rest
-   - price, ask, cap, then run. `run_function` takes no `maxCostUsd` (and `loopster functions run --max-cost` only checks the estimate before the start), so control a Function's spend with the 1, 10, then 100 steps on both surfaces: compare each batch's real cost with its quote (`get_wallet` `consumedUsd`, or `loopster wallet` `balance.consumedUsd`, before and after), and stop and ask if a batch costs over 1.5 times its share
+   - price, ask, cap, then run. A Function's cap (`run_function` `maxCostUsd`, `loopster functions run --max-cost`) only checks the estimate before the start, so price it with `dryRun` (`--dry-run`), cap each batch at its share, and still control its spend with the 1, 10, then 100 steps on both surfaces: compare each batch's real cost with its quote (`get_wallet` `consumedUsd`, or `loopster wallet` `balance.consumedUsd`, before and after), and stop and ask if a batch costs over 1.5 times its share
    - a big spend (over $25 or the "Ask above" amount in `loopster-context.md`, over 10% of the wallet, AI web research on more than 25 rows, or a schedule or Auto-run table expected to cost over $25 a month, counting the Functions its `run-function` columns call) always gets its own yes, in every permission mode
    - one record, then ten, then all
    - an explicit yes before anything leaves Loopster
@@ -3653,7 +3657,7 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 ## Where the error is
 
 - **Loopster tools:** the answer carries `code` and the HTTP status.
-- **Command line:** one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code. Read `code` first, then the exit code, `hint` and `details`. On success, an ordinary command's stdout holds `{"data":...}` (`loopster schema`, `--help --json` and `--version` print their answer bare, and `loopster runs watch` prints progress lines before the final `{"data":...}`). The command line writes `[redacted]` in place of a key in its errors, so there is nothing to scrub.
+- **Command line:** one JSON line on stderr, `{"error":{"code","message","hint","details"}}`, and the exit code. Read `code` first, then the exit code, `hint` and `details`. On success, stdout holds `{"workspace":{"id"},"data":...}` for nearly every command that calls the API, else `{"data":...}` (`loopster schema`, `--help --json` and `--version` print their answer bare, and `loopster runs watch` prints progress lines before the final `{"data":...}`). The command line writes `[redacted]` in place of a key in its errors, so there is nothing to scrub.
 - A cell can be complete and empty: say "not found", not "failed".
 
 ## Exit codes (command line)
@@ -3662,16 +3666,18 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 |---|---|---|
 | 0 | ok | Read `data`. |
 | 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never for an import (`import_failed`, the `loopster-import` skill). |
-| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build does not have: read `loopster schema` (`references/chat-or-command-line.md`, section 2). |
+| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build has nowhere: read `loopster schema` (`references/chat-or-command-line.md`, section 2). A flag the command does not use is ignored, not refused: check the command's own help (such as `loopster rows --help --json`) before you rely on one. |
 | 3 | not signed in, or not allowed (a 401 or 403 that is not a spend code) | The `loopster-setup` skill; a role may be missing. |
 | 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again. To make fewer calls from then on, follow the `fewer-requests` skill. |
 | 5 | network, a timeout, or a wait that ran out | The work may have started. Check it first (below); resend a write only with its printed key. Never re-run an import. An export: check it by its printed id, and when none was printed, ask the user before you run it again (the `loopster-export` skill). |
 | 6 | not found (a 404) | Check the id. |
-| 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed. The code says which; ask the user. |
+| 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed, except after `loopster functions run` with more than 1,000 inputs: earlier calls may have started (`details.started`). The code says which; ask the user. |
 
 Exit 7 has several causes: read the code before you answer.
 
-## Cost and approval: nothing ran or changed
+## Cost and approval: nothing ran or changed on that call
+
+`loopster functions run` with more than 1,000 inputs sends them 1,000 per call, so its exit 7 (or any error) can come after earlier calls started: `details.started` lists those runs and `details.next` the commands that read them. Tell the user what already ran before you ask.
 
 | Code | What to do |
 |---|---|
@@ -3816,7 +3822,7 @@ loopster rows insert <table> --input leads.csv
 - On an Auto-run table the insert is priced first and asks (house rules, section 4d).
 
 **Loopster tools:**
-- Into an existing table, check Auto-run first (`get_table`). With Auto-run on, `insert_rows` starts paid work on every row it adds: price it with `estimate_trigger_cost` and get the user's yes, or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`) (house rules, section 4, step 1). An import (`import_file`) starts nothing.
+- Into an existing table, check Auto-run first (`get_table`). With Auto-run on, `insert_rows` starts paid work on every row it adds: price it with `insert_rows` `dryRun: true` (it writes nothing), get the user's yes, and insert with `maxCostUsd` at the agreed amount; or, after a yes, turn Auto-run off first (`set_table_autoplay` `false`) (house rules, section 4, step 1). An import (`import_file`) starts nothing.
 - Up to about 10,000 rows: `insert_rows`, in batches of 10,000 or fewer. Check `ignoredKeys`.
 - More, or a file on disk: `create_upload_link` (with `format`), `PUT` the file to `uploadUrl` within two hours, then `import_file` with the `fileId` and a `mapping` (each key to a column, or skip) or `createColumnsFromKeys: false`, then poll `get_job` until it is `complete` or `failed`.
 - A chat-only agent that cannot `PUT` a file: ask the user to import it in the Loopster app, or to run `loopster import` themselves.
@@ -3852,7 +3858,7 @@ Pick the surface with `references/chat-or-command-line.md` and keep it for the w
 
 ## 1. Price it (starts nothing)
 
-Name the rows and the columns. Without them a run takes every row, and every column. Leave them out only when the user said all rows and all columns.
+Name the rows and the columns. Without them a run takes every row, and every column that runs automatically. Leave them out only when the user said all rows and all columns.
 
 - **Loopster tools:** `estimate_trigger_cost` with the exact `rowIds` and `columnIds` you will run (and `force: true` to price a forced re-run). Read `maxCostUsd` and `perColumn`.
 - **Command line:**
@@ -3882,7 +3888,7 @@ loopster run <table> --rows <row,row> --columns <column,column> --max-cost <USD>
 - `--max-cost` takes dollars above zero. A run priced at exactly $0, with no unpriced column, starts with no flag; `--max-cost 0` is refused (exit 2). Never pass `--dry-run` and `--max-cost` together.
 - A column with no up-front price is refused unless you add `--allow-unpriced` (`allowUnpriced`). Only add it when the user said so: those columns are then not checked against the cap.
 - With neither flag, the command line asks `[y/N]` at a terminal. Never answer it yourself: ask in the chat, then run it with `--max-cost` at the agreed amount. In a script it exits 7 with the estimate in `details`, and nothing runs.
-- **Exit 7 means nothing ran:** the run needs the user's yes, or a higher cap. The price is in the error's `details`. Ask the user; never raise the cap on your own (the `loopster-errors` skill has each code).
+- **Exit 7 from `loopster run` means nothing ran:** the run needs the user's yes, or a higher cap. The price is in the error's `details`. Ask the user; never raise the cap on your own (the `loopster-errors` skill has each code).
 - **After a timeout or exit 5,** check first. A `--wait` that ran out (`wait_timeout`) printed the run's id in `details.runId`: the run goes on, so read it with `loopster runs get <run>` and watch it again; never start it again. When the start itself timed out (`timeout`), no run id was printed: look for it in `loopster runs list`, or re-run only with the printed key, `--idempotency-key <key>` (after a failure the key is in the error on stderr, `error.details.idempotencyKey`), so it starts at most once. A new run of the command makes a new key. On the Loopster tools, resend with the same `idempotencyKey`.
 - Never use `loopster api` to start a run: it sends what it is given with no price check and no question.
 
@@ -4567,7 +4573,7 @@ Then look for a Function that already does a step below (company check, ICP tier
    - **Then:** `ai-ark-find-lookalike-companies` as a capability ($0.013 each), only for the domains that got no result. Read each item's `output`, not only its `status`.
    - **Price it and ask first:**
      - A capability or a column: the `cost` × the number of domains. Send `maxCostUsd` and an `idempotencyKey`.
-     - A Function: `costEstimate.maxUsdPerRun` × the number of domains, plus any usage-priced step measured on 10 domains. Send an `idempotencyKey`. `run_function` takes no `maxCostUsd`, so run 1, then 10, then the rest 100 at a time. Compare each batch's real cost with its quote, and stop and ask if a batch costs more than 1.5 times its share.
+     - A Function: `costEstimate.maxUsdPerRun` × the number of domains, plus any usage-priced step measured on 10 domains. Price it with `dryRun`, then send `maxCostUsd` at each batch's share and an `idempotencyKey`. The cap checks only the estimate before the start, so still run 1, then 10, then the rest 100 at a time. Compare each batch's real cost with its quote, and stop and ask if a batch costs more than 1.5 times its share.
    - **Read a Function's results:** poll `get_run` with the batch `runId`. Right after the batch, call `get_function_run` for each domain (its `rowId` as the `runId`) and parse each output. A miss comes back as text such as `{"found":false}`, not blank.
    - **Keep the results:** save the lookalike domains in a company table the user keeps.
 4. Remove existing customers and do-not-contact domains. Then find people at the lookalikes with route C.
@@ -4700,7 +4706,7 @@ One step: compare the list with fresh data, once. To keep watching people over t
 
 ## scrape-website
 
-Pull the content of web pages into a Loopster table in one step, with the Scrape Website template, priced first. Use when someone asks to scrape, pull or copy the text of these pages or URLs into a table. To research a company across the web (news, products, who they sell to), use company-brief.
+Pull the content of web pages into a Loopster table in one step, with the Scrape Website template, priced first. Use when someone asks to scrape, pull or copy the text of these pages or URLs into a table. To research a company across the web (news, products, who they sell to), use company-brief; to enrich a whole list with many columns, use enrich-list.
 
 # Scrape website
 
@@ -4793,7 +4799,7 @@ This is a search, so it needs no Function.
    - Price it. For a Function, that is `get_function` `costEstimate.maxUsdPerRun` × the number of accounts, plus the AI step measured on 10 accounts (4 × its estimate until you have measured). The estimate can undercount. For a `run-function` column, price it as the Function itself (the same sum). Use this figure for the quote and the big-spend check. For example, 1,000 accounts at about $0.04 is about $40.
    - Ask, with the pricing sentence below. If it is a big spend (house rules, section 4c: over $25 or the "Ask above" amount in `loopster-context.md`, or over 10% of the wallet's `spendableUsd`), use the wording in section 4c.
    - Run 1 account and show its signal, opener and real cost. Then run 10, and show the hit rate and the real cost (`get_wallet` `consumedUsd` before and after). For a table, run with `trigger_rows`: `rowIds` for the 1, 10 or 100 accounts, `columnIds` naming the `run-function` column and the Signal, Date, Evidence, Opener and Fit columns, and an `idempotencyKey`. Send `maxCostUsd` at the agreed amount for the Formula columns. For the `run-function` column, control its spend with the 1, 10, then 100 steps, the 1.5 times stop, and `get_wallet` `consumedUsd` before and after each batch.
-   - Run the rest 100 accounts at a time. `run_function` takes no `maxCostUsd`, so the batches are how you control spend. Read `consumedUsd` after each batch and compare it with the quote. If a batch costs more than 1.5 times its share, stop sending batches and ask again.
+   - Run the rest 100 accounts at a time. Price each `run_function` batch with `dryRun` and cap it with `maxCostUsd` at its share; the cap checks only the estimate before the start, so the batches still control the spend. Read `consumedUsd` after each batch and compare it with the quote. If a batch costs more than 1.5 times its share, stop sending batches and ask again.
    - Send an `idempotencyKey` on each `run_function` and `trigger_rows` call. Check `get_run` before any retry, and retry with the same key.
 5. **Keep and rank.**
    - Leave `signal: "none"` and signals older than the window out of the ranked list and the CSV. If they are in a table, do not delete them (step 6). The window is 90 days by default; use the same number in the jobs recipe and the Why-now prompt. A `none` is a complete result, so say "no signal found", not "failed".
@@ -4917,7 +4923,7 @@ Return **only** the `Why now` step (`set_function_outputs` with that step id). T
 1. **Record it first.** As soon as `create_function` returns, write the Function's id in the "Functions" section of `loopster-context.md`, so the next run (or a restarted build) finds it.
 2. **Ask before publishing.** Publishing, and opening the Function to agents, change what other tables and agents can run. Get a separate yes for each (house rules, sections 4b and 6).
 3. After a yes: dry-run the publish, publish, then `set_function_agent_access` with `true`. Then update the "Functions" line with its version and its published and open-to-agents status.
-4. **Run it.** Price it, ask, then run 1 domain, then 10, then the rest 100 at a time, as in `SKILL.md` Route 2, step 4. `run_function` takes no `maxCostUsd`, so read `get_wallet` `consumedUsd` before and after each batch, and stop and ask if a batch costs more than 1.5 times its share. For up to about 25 domains, use `run_function`. Poll `get_run` with the batch `runId`, then read each `why_now` with `get_function_run`, using `functionId` and each item's `rowId` as `runId`. For more than about 25 domains, or when the user wants the rows in Loopster, call it from one `run-function` column in a table and read the `why_now` field with a field reference whose `path` is `["why_now", "<field>"]`.
+4. **Run it.** Price it, ask, then run 1 domain, then 10, then the rest 100 at a time, as in `SKILL.md` Route 2, step 4. Price each batch with `run_function` `dryRun` and cap it with `maxCostUsd` at its share; the cap checks only the estimate before the start, so also read `get_wallet` `consumedUsd` before and after each batch, and stop and ask if a batch costs more than 1.5 times its share. For up to about 25 domains, use `run_function`. Poll `get_run` with the batch `runId`, then read each `why_now` with `get_function_run`, using `functionId` and each item's `rowId` as `runId`. For more than about 25 domains, or when the user wants the rows in Loopster, call it from one `run-function` column in a table and read the `why_now` field with a field reference whose `path` is `["why_now", "<field>"]`.
 
 ## tech-stack
 

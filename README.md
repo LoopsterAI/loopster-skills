@@ -109,10 +109,10 @@ Install **loopster** from **Plugins**, then run `codex mcp login loopster`.
 
 **Any other agent:** connect `https://app.loopster.ai/api/mcp` as a remote MCP server, then copy the folders inside `loopster/skills/` into the folder your agent reads skills from (many read `.agents/skills/`). If it can read only one instructions file, use `dist/AGENTS.md` for Loopster work: it holds the rules and every skill, so it is large.
 
-**The `loopster` command line** (a shell, scripts, CI, files on disk, or no Loopster tools connected). It is the npm package `@lpstr/cli` (Node.js 20 or later), published as a preview:
+**The `loopster` command line** (a shell, scripts, CI, files on disk, or no Loopster tools connected). It is the npm package `@lpstr/cli` (Node.js 20 or later), published under npm's `latest` tag:
 
 ```
-npm install -g @lpstr/cli@next
+npm install -g @lpstr/cli
 loopster --version
 ```
 
@@ -154,5 +154,7 @@ Every Loopster skill lives in one shared folder, `loopster/skills/`. The plugin 
   The build refuses to run without a list of names the pack must never carry; any word stands in for it, so anyone can rebuild. The plugin owner keeps the real list. The name check of the pipeline that publishes this repo runs it on every merge request.
 - The plugin owner keeps the plays, the single-step skills and the shared texts. The command-line owner keeps what the skills say about `loopster` commands, flags and exit codes.
 - `shared/house-rules.md` keeps its section numbers: the skills cite them ("house rules, section 4c"), and the build refuses a citation of a section that does not exist.
+
+**Notice for plugin owners:** on 2026-12-01 the workflows' spend lines were corrected: Function runs and Auto-run inserts are priced and capped, and every paid test, 3 rows included, needs a yes. Update a copy of the skills you made by hand.
 
 MIT licensed.

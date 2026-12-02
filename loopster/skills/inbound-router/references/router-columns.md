@@ -191,7 +191,7 @@ Build it with `function-builder` (Step 2, "From a working table"):
 - Write the `functionId` into the "Functions" section of `loopster-context.md` straight away.
 - Read the new input ids and output keys with `get_function`. The output keys come from the step names: `personal_email`, `company_profile`, `linkedin_lookup`, `icp_fit`.
 - Dry-run the publish and show the contract. Publish and open it to agents only after a separate yes for each.
-- Price the test first: `costEstimate.maxUsdPerRun` × the number of leads, plus the AI step cost you measured on the made-up leads. `run_function` takes no `maxCostUsd`. Say the price against the test budget, ending with the pricing sentence, and ask again only if it goes over. Send `inputs` keyed by the input ids from `get_function`, one object per lead, with an `idempotencyKey`.
+- Price the test first: `costEstimate.maxUsdPerRun` × the number of leads, plus the AI step cost you measured on the made-up leads. Check it with `run_function` `dryRun`. Say the price against the test budget, ending with the pricing sentence, and ask again only if it goes over. Send `inputs` keyed by the input ids from `get_function`, one object per lead, with `maxCostUsd` at the test budget and an `idempotencyKey`.
 - Test it with `run_function` on a work-email lead, a gmail lead, a lead with a blank Name and a lead with a blank Message, and read each answer with `get_function_run`.
 
 Then call it from the table with one column. Map every required input, and the optional `Name` and `Message` too.

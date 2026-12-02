@@ -4,7 +4,7 @@ description: Run one email verifier over addresses the user already has and sort
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Verify email

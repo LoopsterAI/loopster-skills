@@ -8,7 +8,7 @@ In Claude Code: `/plugin marketplace add LoopsterAI/loopster-skills`, then `/plu
 
 ## Use it
 
-Connect Loopster from the plugin's Connectors tab and sign in with your Loopster account. For the command line, install it with `npm install -g @lpstr/cli@next` and say "sign the loopster CLI in". Then say "Set up Loopster", or ask for what you need, for example "Build a list of VPs of Sales at US fintechs and find their work emails". Every play tries free Loopster data first, shows the price of any paid step and asks before it spends, and asks again before anything leaves Loopster, such as a CRM update, a campaign push or a Slack message.
+Connect Loopster from the plugin's Connectors tab and sign in with your Loopster account. For the command line, install it with `npm install -g @lpstr/cli` and say "sign the loopster CLI in". Then say "Set up Loopster", or ask for what you need, for example "Build a list of VPs of Sales at US fintechs and find their work emails". Every play tries free Loopster data first, shows the price of any paid step and asks before it spends, and asks again before anything leaves Loopster, such as a CRM update, a campaign push or a Slack message.
 
 ## Data
 

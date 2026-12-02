@@ -4,7 +4,7 @@ description: Find accounts and people with a reason to buy now, and write the on
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Signal outbound
@@ -77,7 +77,7 @@ This is a search, so it needs no Function.
    - Price it. For a Function, that is `get_function` `costEstimate.maxUsdPerRun` × the number of accounts, plus the AI step measured on 10 accounts (4 × its estimate until you have measured). The estimate can undercount. For a `run-function` column, price it as the Function itself (the same sum). Use this figure for the quote and the big-spend check. For example, 1,000 accounts at about $0.04 is about $40.
    - Ask, with the pricing sentence below. If it is a big spend (house rules, section 4c: over $25 or the "Ask above" amount in `loopster-context.md`, or over 10% of the wallet's `spendableUsd`), use the wording in section 4c.
    - Run 1 account and show its signal, opener and real cost. Then run 10, and show the hit rate and the real cost (`get_wallet` `consumedUsd` before and after). For a table, run with `trigger_rows`: `rowIds` for the 1, 10 or 100 accounts, `columnIds` naming the `run-function` column and the Signal, Date, Evidence, Opener and Fit columns, and an `idempotencyKey`. Send `maxCostUsd` at the agreed amount for the Formula columns. For the `run-function` column, control its spend with the 1, 10, then 100 steps, the 1.5 times stop, and `get_wallet` `consumedUsd` before and after each batch.
-   - Run the rest 100 accounts at a time. `run_function` takes no `maxCostUsd`, so the batches are how you control spend. Read `consumedUsd` after each batch and compare it with the quote. If a batch costs more than 1.5 times its share, stop sending batches and ask again.
+   - Run the rest 100 accounts at a time. Price each `run_function` batch with `dryRun` and cap it with `maxCostUsd` at its share; the cap checks only the estimate before the start, so the batches still control the spend. Read `consumedUsd` after each batch and compare it with the quote. If a batch costs more than 1.5 times its share, stop sending batches and ask again.
    - Send an `idempotencyKey` on each `run_function` and `trigger_rows` call. Check `get_run` before any retry, and retry with the same key.
 5. **Keep and rank.**
    - Leave `signal: "none"` and signals older than the window out of the ranked list and the CSV. If they are in a table, do not delete them (step 6). The window is 90 days by default; use the same number in the jobs recipe and the Why-now prompt. A `none` is a complete result, so say "no signal found", not "failed".

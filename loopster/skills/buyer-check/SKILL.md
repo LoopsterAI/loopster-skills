@@ -1,10 +1,10 @@
 ---
 name: buyer-check
-description: Mark each person in a Loopster table as buyer, influencer or not a buyer for what the user sells, in one step: rules from title and seniority first (free), an AI column only for unclear rows after a price and a yes. Use when someone asks who in this list would buy, who the buyers or influencers are, or to filter out people who wouldn't buy. To find buyers at companies, use decision-makers.
+description: Mark each person in a Loopster table as buyer, influencer or not a buyer for what the user sells, in one step: rules from title and seniority first (free), an AI column only for unclear rows after a price and a yes. Use when someone asks who in this list would buy, who the buyers or influencers are, or to filter out people who wouldn't buy. To find buyers at companies, use decision-makers; for the whole job (companies that fit, their buyers and contacts), use prospect-list.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.42"
+  version: "0.80.43"
 ---
 
 # Buyer check

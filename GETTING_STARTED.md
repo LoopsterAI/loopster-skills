@@ -53,7 +53,7 @@ If plugins aren't available, add the connector under **Customize → Connectors 
 **The `loopster` command line** (a shell, scripts, CI, files on disk, or no MCP), next to one of the installs above for the skills. It needs Node.js 20 or later:
 
 ```
-npm install -g @lpstr/cli@next
+npm install -g @lpstr/cli
 loopster --version
 ```
 
