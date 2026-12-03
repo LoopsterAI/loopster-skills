@@ -73,7 +73,7 @@ Point the client at `https://app.loopster.ai/api/mcp` as a remote HTTP (streamab
 ## Roles
 
 - **Member:** read only.
-- **Editor:** read, write and run. Use this for the plays.
-- **Admin:** everything a key can do, including deleting tables.
+- **Editor:** read, write, run and delete (deleted tables and workbooks go to Trash). Use this for the plays.
+- **Admin:** everything a key can do, including tightening the spend limit.
 
 Keys are created and revoked in Loopster under **Settings → Loopster API**, never through the API.

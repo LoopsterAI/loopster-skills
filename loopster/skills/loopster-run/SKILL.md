@@ -4,7 +4,7 @@ description: Run the columns of a Loopster table that is already set up, priced 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Run a table's columns, priced first
@@ -42,12 +42,12 @@ loopster run <table> --rows <row,row> --columns <column,column> --max-cost <USD>
 ```
 
 - `--max-cost` (and `maxCostUsd`) is a check before the start, not a limit on spend: the API refuses a run whose estimated maximum is higher. The workspace spend limit bounds what is actually spent. AI columns can cost up to about 4 times their estimate, so measure a few rows before you quote the rest.
-- `--max-cost` takes dollars above zero. A run priced at exactly $0, with no unpriced column, starts with no flag; `--max-cost 0` is refused (exit 2). Never pass `--dry-run` and `--max-cost` together.
+- `--max-cost` takes dollars above zero, and `loopster run` also takes `--max-cost 0`. A run priced at exactly $0, with no unpriced column, starts with no flag, and `--max-cost 0` is accepted. Never pass `--dry-run` and `--max-cost` together.
 - A column with no up-front price is refused unless you add `--allow-unpriced` (`allowUnpriced`). Only add it when the user said so: those columns are then not checked against the cap.
-- With neither flag, the command line asks `[y/N]` at a terminal. Never answer it yourself: ask in the chat, then run it with `--max-cost` at the agreed amount. In a script it exits 7 with the estimate in `details`, and nothing runs.
+- With neither flag, an agent or a script gets exit 7 (`approval_required`) with the estimate in `details`, and nothing runs. Its hint says "Ask the user. After their yes, run again with --max-cost <the amount they agreed>": do exactly that. If the command asks `[y/N]` in your terminal, never answer it yourself: ask in the chat the same way.
 - **Exit 7 from `loopster run` means nothing ran:** the run needs the user's yes, or a higher cap. The price is in the error's `details`. Ask the user; never raise the cap on your own (the `loopster-errors` skill has each code).
-- **After a timeout or exit 5,** check first. A `--wait` that ran out (`wait_timeout`) printed the run's id in `details.runId`: the run goes on, so read it with `loopster runs get <run>` and watch it again; never start it again. When the start itself timed out (`timeout`), no run id was printed: look for it in `loopster runs list`, or re-run only with the printed key, `--idempotency-key <key>` (after a failure the key is in the error on stderr, `error.details.idempotencyKey`), so it starts at most once. A new run of the command makes a new key. On the Loopster tools, resend with the same `idempotencyKey`.
-- Never use `loopster api` to start a run: it sends what it is given with no price check and no question.
+- **After a timeout or exit 5,** check first. A `--wait` that ran out (`wait_timeout`) printed the run's id in `details.runId`: the run goes on, so read it with `loopster runs get <run>` and watch it again; never start it again. When the start itself timed out (`timeout`), no run id was printed: look for it in `loopster runs list`, or re-run with the flags the error's hint names: the printed key and the cap that was sent (`--idempotency-key <key> --max-cost <n>`, plus `--allow-unpriced` if the hint names it; after a failure the key is also in the error on stderr, `error.details.idempotencyKey`), so it starts at most once. The same command with only the key can be refused with a 409 if the price has moved. A new run of the command makes a new key. On the Loopster tools, resend with the same `idempotencyKey`.
+- Never use `loopster api` to start a run: it refuses the run's route (exit 2) and names `loopster run`, which prices it and asks.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

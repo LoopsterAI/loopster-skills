@@ -4,7 +4,7 @@ description: See which companies are hiring for a given team right now, in one s
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Hiring signals

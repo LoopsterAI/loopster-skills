@@ -4,7 +4,7 @@ description: Take a finished list from a Loopster table and get it safely into a
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Outbound launch

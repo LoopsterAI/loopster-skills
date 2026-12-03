@@ -142,7 +142,7 @@ Claude Code does not update plugins from third-party marketplaces on its own by 
 
 ## For maintainers
 
-Every Loopster skill lives in one shared folder, `loopster/skills/`. The plugin for Claude Code, Codex and Cursor, the zips and `AGENTS.md` in `dist/`, and the skills of the `loopster` command line's npm package are all built from it, so no skill text is kept by hand anywhere else. The texts every skill carries live once in `shared/` (and `shared/steps/`): the build copies them into each skill's `references/` and writes `dist/`.
+Every Loopster skill lives in one shared folder, `loopster/skills/`. The plugin for Claude Code, Codex and Cursor, the zips and `AGENTS.md` in `dist/`, and the skills of the `loopster` command line's npm package are all built from it, so no skill text is kept by hand anywhere else. The texts every skill carries live once in `shared/` (and `shared/steps/`): the build copies them into each skill's `references/` and writes `dist/AGENTS.md`. The per-skill zips in `dist/` are packed from the skill folders when this repository is published; they are not kept in the source repository.
 
 - Never edit a generated copy (a shared file inside a skill's `references/`, or anything in `dist/`). Edit the source, then rebuild from this folder:
 
@@ -152,6 +152,7 @@ Every Loopster skill lives in one shared folder, `loopster/skills/`. The plugin 
   ```
 
   The build refuses to run without a list of names the pack must never carry; any word stands in for it, so anyone can rebuild. The plugin owner keeps the real list. The name check of the pipeline that publishes this repo runs it on every merge request.
+- The per-skill zips are not committed in the Loopster monorepo (LOOPSTR-6193): the job that publishes this repository packs them from the skill folders. A branch started before that change may get a modify/delete conflict on `dist/*.zip` when it merges `release/next`. That is expected: resolve it by deleting them (`git rm apps/agent-plugins/dist/*.zip`), and never add them back; the build refuses a committed zip. `dist/AGENTS.md` stays in git.
 - The plugin owner keeps the plays, the single-step skills and the shared texts. The command-line owner keeps what the skills say about `loopster` commands, flags and exit codes.
 - `shared/house-rules.md` keeps its section numbers: the skills cite them ("house rules, section 4c"), and the build refuses a citation of a section that does not exist.
 

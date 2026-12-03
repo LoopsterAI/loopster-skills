@@ -4,7 +4,7 @@ description: Find mobile or direct phone numbers for a few named people in one s
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Work phone

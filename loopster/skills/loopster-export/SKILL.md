@@ -4,7 +4,7 @@ description: Download a Loopster table, or what one of its views shows, as a CSV
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Download a table
@@ -29,14 +29,14 @@ loopster export <table> --format jsonl --view <view> --out leads.jsonl
 
 ## Never start a second export by accident
 
-20 exports an hour, on both surfaces. `loopster export` sends no idempotency key, so running it again starts a second export.
+20 exports an hour, on both surfaces. `loopster export` carries a key made from the table, the view, the format and the ten-minute clock slot it starts in (10:00 to 10:10, say): running it again in the same slot returns the same export, and in a later slot starts a new one. So a re-run a minute later can still start a second export.
 
-- **After exit 5 or `wait_timeout`,** when an export id was printed (`details.exportId`), check that export instead of starting another:
+- **After exit 5 or `wait_timeout`,** first check the export by the id it printed (`details.exportId`):
 
 ```sh
 loopster api GET /v1/exports/<exportId>
 ```
 
 - When no id was printed, ask the user before you run the export again.
-- `download_failed` (exit 1): the file could not be fetched. Ask before a new export; on the Loopster tools, `get_export` gives a fresh link for the same export.
-- `export_failed` (exit 1): the export itself failed. Read the message. Other errors: the `loopster-errors` skill.
+- `download_failed` (exit 1): the file could not be fetched. Its hint says to run the command again for a fresh link: in the same slot that fetches the same export, in a later one it starts a new export. On the Loopster tools, `get_export` gives a fresh link for the same export.
+- `export_failed` (exit 1): the export itself failed, and a run in the same slot returns the same failure. Read the message; a new `--idempotency-key` starts a new export, after the user's yes. Other errors: the `loopster-errors` skill.

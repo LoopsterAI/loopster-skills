@@ -4,7 +4,7 @@ description: Load a CSV, NDJSON or JSONL file into a Loopster table, through the
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Load a file into a table
@@ -38,7 +38,7 @@ loopster rows insert <table> --input leads.csv
 ```
 
 - It carries an idempotency key: `data.idempotencyKey` on stdout when it worked, and `error.details.idempotencyKey` on stderr when it failed or timed out. After a timeout, run it again with `--idempotency-key <key>`, so the rows go in once.
-- A larger file goes through an import by itself: no idempotency key, and no Auto-run work.
+- A larger file goes through an import by itself: no Auto-run work, and the import's own key (section 3).
 - On an Auto-run table the insert is priced first and asks (house rules, section 4d).
 
 **Loopster tools:**
@@ -49,16 +49,15 @@ loopster rows insert <table> --input leads.csv
 
 ## 3. Never import one file twice
 
-An import has no idempotency key: running it again imports the file again.
+An import carries a key made from the table, the file's content and `--header-row` (`data.idempotencyKey`). Running the same command again within 24 hours (as long as the server keeps the key) returns the first import's job instead of importing the file twice; after that it imports the file again. A new `--idempotency-key` imports the same file again: pass one only when the user asked for a second copy of the rows.
 
-- **After a timeout or exit 5,** never run the import again. When a job id was printed (a wait that ran out, `wait_timeout`, gives it in `details`), check the job:
+- **After a timeout or exit 5,** when a job id was printed (a wait that ran out, `wait_timeout`, gives it in `details`), check the job; otherwise run the same command again as it was, within the 24 hours:
 
 ```sh
 loopster api GET /v1/jobs/<jobId>
 ```
 
-- When no id was printed (exit 5 during the upload or the start), read the table (`loopster tables get <table>`, or its rows in the app) for rows that already arrived, and ask the user before any second import.
-- `import_failed` (exit 1): the job ran and failed. Read the message; never run it again as is, and never treat it as "retry once".
+- `import_failed` (exit 1): the job ran and failed. Read the message. Running the same file again returns the same failed job, so never treat it as "retry once": fix the file, or ask the user.
 - `upload_failed` (exit 1): the upload was refused before any job started, so nothing was imported. Its hint says to run the command again: do that once.
 - On the Loopster tools, poll `get_job` with the job's id; a `fileId` imports once.
 

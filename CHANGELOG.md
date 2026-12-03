@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.80.43
+## 0.80.44
 
 Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: the `latest` tag).
 
@@ -12,13 +12,16 @@ Every skill now works through the Loopster tools in the chat or the `loopster` c
 - **Corrected claims:** the skills said things the code does not do, and now say what it does.
   - `run_function` takes `dryRun` and `maxCostUsd`, and `insert_rows` on an Auto-run table takes `dryRun` and `maxCostUsd`: both are priced first and capped. The cap checks only the estimate before the start, so AI steps can cost more.
   - A 3-row paid test is a spend: it is priced and needs the user's yes, like any other.
-  - `loopster signals resume`, `check` and `retry` on a monitor with a monthly cap start paid checks without asking, and `--monthly-cap` is ignored there.
   - Exit 7 can come after earlier chunks of `loopster functions run` over 1,000 inputs started: read `details.started` before saying nothing ran.
   - `get_wallet` names the workspace, as `loopster whoami` does.
   - The install line is `npm install -g @lpstr/cli` (the `latest` tag, not `next`).
   - `loopster run` with no `--columns` runs every column that runs automatically, not every column.
+  - `loopster run` accepts a cost cap of zero (as `loopster jobs` already did), and a start that timed out is run again with the flags its error names: the printed key and the cap that was sent, not the key alone.
   - A schedule's default `cells: "empty"` runs every empty cell, old rows included; `cells: "all"` re-runs every cell.
   - `hiring-signals` prices the signal as a table column.
+  - `delete_table` needs an editor key, not an admin key, and stops the table's queued work itself: cells already running finish and are billed. `loopster-setup`'s key roles no longer say deleting tables takes an admin key. The build refuses the old admin-key, queued-work and "call it before `delete_table`" claims in any wording.
+- **The command line's spend guard and sign-in, as they now are:** an agent or a CI job is never asked `[y/N]`; it gets exit 7 with "Ask the user. After their yes, run again with …" and the flag in `details.next`. House rules, section 4d, says which flag carries the yes for each kind of command (a cost cap, `--allow-autoplay`, a monitor's monthly limit, or `--yes`), and section 6b what asks first. A flag the command does not take is exit 2; `nothing_started` is exit 5; `loopster schema` lists each exit code's causes. `loopster api` refuses writes to routes that spend and asks before any other write. Run again, an import (within 24 hours) or an export (in the same ten-minute clock slot) returns the first one rather than starting another. `loopster auth status` asks the API; a device sign-in is `loopster login --device --no-wait`, then `loopster login --device`; a key goes to a non-production address only with `--api-url`. `loopster-errors` gains `api_url_unconfirmed`, and its `approval_required`, `no_estimate`, `not_confirmed` and `nothing_started` rows say what the command line now does.
+- **Deleting workbooks and folders:** the tools map lists `delete_workbook` and `delete_folder` (`loopster workbooks delete`, `loopster folders delete`). The house rules ask separately before either (section 4b), section 6b names both commands among the deletes that ask first, and the evals' agent under test cannot call them.
 - **Descriptions:** four single-step skills now name the play for the whole job. Evals 35 and 39 start each run from an empty folder.
 - Evals: routing rows for the new skills (in another language and in mixed wording too) and one behaviour eval per new skill; the routing runner takes `--ids` and `--list`; every run uses its own home folder and a test workspace's key.
 

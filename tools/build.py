@@ -1,6 +1,6 @@
 """Build and lint the Loopster skills pack.
 
-python3 -I tools/build.py          copy shared texts into every skill, lint, build dist/ (per-skill zips + AGENTS.md)
+python3 -I tools/build.py          copy shared texts into every skill, lint, write dist/AGENTS.md
 python3 -I tools/build.py --check  write nothing; exit 1 on any problem, a stale copy or a stale dist/AGENTS.md
 
 Rules enforced, in both modes:
@@ -25,9 +25,9 @@ Rules enforced, in both modes:
 - every plugin install line in a published text is one of the forms in INSTALL_FORMS (the LoopsterAI/loopster-skills
   marketplace), with nothing after it in a code span; a marketplace URL is MARKETPLACE_URL; each marketplace file lists
   the plugin loopster and no other
-- --check: every dist/*.zip is a skill folder's zip and equals a fresh build of that folder
+- in the monorepo, no dist/*.zip is tracked: the per-skill zips are packed from the skill folders by the job that
+  publishes this folder, so they are never committed there (LOOPSTR-6193); the published copy holds them
 """
-import io
 import json
 import os
 import posixpath
@@ -35,7 +35,6 @@ import re
 import shutil
 import subprocess
 import sys
-import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = os.path.join(ROOT, "loopster", "skills")
@@ -65,6 +64,20 @@ STALE = [r"\btested live\b", r"\bin testing\b", r"\bnot (been )?run live\b", r"\
 # checked as copies).
 _RUN_FUNCTION_TRUTH = ("run_function takes dryRun, maxCostUsd and allowUnpriced (MCP server, run_function): maxCostUsd "
                        "refuses the run before it starts if the estimate is higher; price with dryRun, cap each batch")
+_MAX_COST_ZERO_TRUTH = ("loopster run, jobs refresh and jobs add take --max-cost 0, the cap a $0 run is sent with (CLI, "
+                        "run.ts and jobs.ts spendFlags allowZero, LOOPSTR-6196)")
+_RERUN_FLAGS_TRUTH = ("a timed-out start re-runs with the flags its error names: --idempotency-key and the cap that was "
+                      "sent (CLI, shared.ts keyed rerunFlags, LOOPSTR-6196)")
+_DELETE_TABLE_TRUTH = ("delete_table needs an editor key and stops the table's queued work itself (MCP server, "
+                       "delete_table, LOOPSTR-6133); a viewer key is refused with 403")
+# The old delete claims, in any wording. A table delete said in plain words ("Deleting a table needs an admin key").
+_DELETING_A_TABLE = r"\bdelet(?:e|es|ing) (?:a |the |this )?tables?\b"
+_DELETE_SUBJECT = (r"(?:delete_(?:table|workbook|folder)|loopster (?:tables|workbooks|folders) delete|"
+                   + _DELETING_A_TABLE + r")`?")
+# The claim must be in the subject's own clause: no comma, semicolon or other `code` between, so
+# "`delete_table` needs an editor key; `loopster spend-limit set` needs an admin key" passes.
+_SAME_CLAUSE = r"[^\n;,`]{0,80}?"
+_NOT = r"(?<!\bnot )(?<!\bnever )(?<!\blonger )(?<!n't )"
 FALSE_CLAIMS = [
     (r"run_function`?[^\n]{0,120}?(?:\btakes? (?:no `?maxCostUsd|no cap\b|none\b)|\bNo `maxCostUsd)", _RUN_FUNCTION_TRUTH),
     (r"\bunlike `?run_function\b", _RUN_FUNCTION_TRUTH),
@@ -83,6 +96,45 @@ FALSE_CLAIMS = [
      "cells: empty runs every empty cell, old rows included (column-schedule-defaults)"),
     (r"(?i)\bre-runs? every cell (?:by default|unless)\b",
      "a schedule with no cells runs empty cells only; cells: all re-runs every cell (column-schedule-defaults)"),
+    # The command line's spend guard and sign-in (LOOPSTR-6128): what the skills said before it, and what it does now.
+    (r"(?i)\bflags? (?:that )?the command does not (?:use|take) (?:is|are) ignored\b",
+     "a flag the command does not take is refused, exit 2 (CLI, cli.ts acceptedFlags)"),
+    (r"(?i)`?loopster (?:import|export)\b[^\n]{0,200}?\b(?:has|sends|takes) no idempotency key\b"
+     r"|\b(?:an?|through an) (?:import|export) has no idempotency key\b",
+     "import and export carry a key of their own: an import is returned by its file's content for 24 hours, an "
+     "export in the same ten-minute clock slot (CLI, imports.ts importKey, export.ts exportKey)"),
+    (r"(?i)`?auth status`?[^\n]{0,60}?\bsends? no(?:thing| key)\b",
+     "loopster auth status asks the API (GET /v1/me): signedIn, the reason and the workspace (CLI, auth.ts authStatus)"),
+    (r"\bnothing_started\b`?[^\n]{0,40}?\bexit 1\b",
+     "a 503 nothing_started exits 5 and is safe to send again (CLI, errors.ts exitFor)"),
+    (r"(?i)`?--monthly-cap`?[^\n]{0,40}?\b(?:is|are) (?:then )?ignored\b",
+     "a passed --monthly-cap is always saved, and resume, check and retry on a monitor with a limit need it from a "
+     "script (CLI, signals.ts capOrConsent)"),
+    (r"(?i)\brefused `?--start`?[^\n]{0,80}?\bstays? paused\b|--start\b[^\n]{0,120}?\bexit 7\b[^\n]{0,40}?\bstays? paused\b",
+     "schedules create --start prices one firing before saving anything: a refusal creates nothing (CLI, schedules.ts)"),
+    (r"(?i)`?loopster api`?[^\n]{0,80}?\bno price check\b",
+     "loopster api refuses a write to a route that spends (exit 2) and asks before any other write (CLI, api.ts "
+     "writeAllowed)"),
+    (r"(?i)\basks? (?:it|the agent) as if it were a person\b",
+     "an agent's or a CI job's shell is never asked [y/N]: it exits 7 with the flag to pass (CLI, agent.ts isPerson)"),
+    (r"(?i)" + _DELETE_SUBJECT + _SAME_CLAUSE
+     + r"(?:" + _NOT + r"\b(?:needs?|requires?) (?:an |the )?admin\b[^\n]{0,10}?\bkey\b|\bis admin-only\b)",
+     _DELETE_TABLE_TRUTH),
+    (r"(?i)\badmin\b[^\n]{0,60}?\bincluding delet(?:e|ing) tables\b", _DELETE_TABLE_TRUTH),
+    (r"(?i)" + _DELETE_SUBJECT + _SAME_CLAUSE
+     + r"\b(?:queued (?:work|cells) keeps? running|leaves (?:its |the )?queued (?:work|cells) running"
+       r"|(?:does not|doesn't|never) stops? (?:its |the )?queued (?:work|cells))\b", _DELETE_TABLE_TRUTH),
+    # The old stop_run row made it a step; calling it first only to see what it stopped is true and passes.
+    (r"(?i)\b(?:call|run)s? (?:it |`?stop_run`? )?(?:first,? )?before (?:`?delete_table\b`?|deleting (?:a |the )?table\b)"
+     r"(?![^\n]{0,30}?\b(?:only|if you|to see|to learn|to know)\b)", _DELETE_TABLE_TRUTH),
+    # The start's re-run flags and run's --max-cost 0 (LOOPSTR-6196).
+    (r"(?i)\bloopster (?:run|jobs)\b`?[^\n]{0,60}?\brefuses? `?--max-cost 0\b"
+     r"|\ba run priced at exactly \$0\b[^\n]{0,120}?`?--max-cost 0`? is refused\b"
+     r"|`?--max-cost 0`? is refused with exit 2, so the chat tools",
+     _MAX_COST_ZERO_TRUTH),
+    (r"(?i)\b(?:re-?run|run it again|resend)\b[^\n.]{0,80}?\bwith (?:the|its) printed key\b"
+     r"(?![^\n]{0,80}?(?:--max-cost|\bcap\b|\bflags\b))",
+     _RERUN_FLAGS_TRUTH),
 ]
 # Published texts outside shared/ and loopster/skills/ that FALSE_CLAIMS also reads (the install line is in each).
 FALSE_CLAIM_DOCS = ("README.md", "GETTING_STARTED.md", "loopster/README.md")
@@ -138,7 +190,6 @@ MARKETPLACES = [".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.j
 ALL_MARKETPLACES = MARKETPLACES + [".agents/plugins/marketplace.json"]
 # The README's single-skill dependency list sits between these two lines; the build writes it, --check compares it.
 DEPS_START, DEPS_END = "<!-- skills other skills name: written by tools/build.py -->", "<!-- end of list -->"
-ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 
 def git_files():
@@ -701,37 +752,26 @@ def render_agents(folders, steps, files):
     return "\n".join(agents)
 
 
-def skill_zip(folder, files):
-    """One skill folder as a zip: stored, with a fixed date and mode and sorted entries, so a rebuild is byte-equal."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
-        for rel in published_files(folder, files):
-            info = zipfile.ZipInfo(f"{folder}/{rel}", ZIP_DATE)
-            info.external_attr = 0o100644 << 16
-            z.writestr(info, open(os.path.join(SKILLS, folder, rel), "rb").read())
-    return buf.getvalue()
+def in_monorepo():
+    """True when this folder sits inside a larger repository (the monorepo), false at a repository's root (GitHub)."""
+    out = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=ROOT, capture_output=True, text=True)
+    return out.returncode == 0 and out.stdout.strip() != ""
 
 
-def check_zips(folders, files, problems):
-    """--check: every dist/*.zip, on disk or in git's list, is a skill folder's zip and equals a fresh build of it."""
-    on_disk = {f for f in os.listdir(DIST) if f.endswith(".zip")} if os.path.isdir(DIST) else set()
-    listed = {p[len("dist/"):] for p in files if p.startswith("dist/") and p.endswith(".zip") and p.count("/") == 1}
-    for f in sorted(on_disk | listed | {f"{folder}.zip" for folder in folders}):
-        path = os.path.join(DIST, f)
-        if f[:-4] not in folders:
-            problems.append(f"dist/{f}: no skill folder of that name (a zip the build did not make): delete it")
-        elif not os.path.exists(path) or open(path, "rb").read() != skill_zip(f[:-4], files):
-            problems.append(f"dist/{f}: differs from a fresh build of its skill folder (run python3 -I tools/build.py)")
+def check_no_zips(files, problems):
+    """No dist/*.zip in the monorepo's git: the publish job packs them from the skill folders (LOOPSTR-6193). The
+    published repository on GitHub, where this folder is the root, holds the zips that job packed: they pass there."""
+    if not in_monorepo():
+        return
+    for rel in sorted(files):
+        if files[rel] and rel.startswith("dist/") and rel.endswith(".zip") and rel.count("/") == 1:
+            problems.append(f"{rel} is committed. Since LOOPSTR-6193 (!5909) the zips are not kept in git: the skills mirror"
+                             " packs them at publish. Remove it: git rm apps/agent-plugins/dist/*.zip")
 
 
-def build_dist(folders, agents, files):
-    """One zip per skill folder (skill_zip); zips with no folder go."""
+def build_dist(agents):
+    """dist/AGENTS.md, the one-file render of every skill. The zips are packed at publish, not here."""
     os.makedirs(DIST, exist_ok=True)
-    for f in os.listdir(DIST):
-        if f.endswith(".zip") and f[:-4] not in folders:
-            os.remove(os.path.join(DIST, f))
-    for folder in folders:
-        open(os.path.join(DIST, f"{folder}.zip"), "wb").write(skill_zip(folder, files))
     open(os.path.join(DIST, "AGENTS.md"), "w").write(agents)
 
 
@@ -782,7 +822,7 @@ def main():
         if check_only and not tracked and not rel.startswith(PRIVATE):
             problems.append(f"{rel}: not tracked by git (git add it or delete it)")
         # Every published file is linted in full, whatever its folder or extension (a research/ folder inside a skill
-        # is packed, so it is linted). Not linted: the built zips (they equal the linted folders) and, among the
+        # is packed, so it is linted). Not linted: a zip (none is tracked; check_no_zips refuses one) and, among the
         # private files only, raw eval runs and research notes, matched by whole folder names relative to ROOT
         # (never a substring of the absolute path, which may hold '.git' or 'research' above the checkout).
         if parts[0] == "dist" and rel.endswith(".zip"):
@@ -796,18 +836,17 @@ def main():
     agents_path = os.path.join(DIST, "AGENTS.md")
     if check_only and agents is not None and (not os.path.exists(agents_path) or read(agents_path) != agents):
         problems.append("dist/AGENTS.md: differs from a fresh render of the skills (run python3 -I tools/build.py)")
-    if check_only:
-        check_zips(folders, files, problems)
+    check_no_zips(files, problems)
     if problems:
         print("PROBLEMS:")
         for p in problems:
             print(" -", p)
         sys.exit(1)
     if not check_only:
-        build_dist(folders, agents, files)
+        build_dist(agents)
         if readme != readme_new:
             open(README, "w").write(readme_new)
-    print(f"OK: {len(folders)} skills linted" + ("" if check_only else ", shared references synced, dist/ built"))
+    print(f"OK: {len(folders)} skills linted" + ("" if check_only else ", shared references synced, dist/AGENTS.md written"))
 
 
 if __name__ == "__main__":

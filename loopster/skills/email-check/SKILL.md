@@ -4,7 +4,7 @@ description: Check a list of email addresses before a send and sort every addres
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Email check

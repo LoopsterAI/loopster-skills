@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Read a Loopster error
@@ -23,14 +23,14 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 |---|---|---|
 | 0 | ok | Read `data`. |
 | 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never for an import (`import_failed`, the `loopster-import` skill). |
-| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A command or flag this build has nowhere: read `loopster schema` (`references/chat-or-command-line.md`, section 2). A flag the command does not use is ignored, not refused: check the command's own help (such as `loopster rows --help --json`) before you rely on one. |
+| 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A flag the command does not take, or a command this build does not have: check the command's own help (such as `loopster rows --help --json`) or `loopster schema` (`references/chat-or-command-line.md`, section 2). |
 | 3 | not signed in, or not allowed (a 401 or 403 that is not a spend code) | The `loopster-setup` skill; a role may be missing. |
 | 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again. To make fewer calls from then on, follow the `fewer-requests` skill. |
-| 5 | network, a timeout, or a wait that ran out | The work may have started. Check it first (below); resend a write only with its printed key. Never re-run an import. An export: check it by its printed id, and when none was printed, ask the user before you run it again (the `loopster-export` skill). |
+| 5 | network, a timeout, a wait that ran out, or `nothing_started` | The work may have started, except after `nothing_started`. Check it first (below); resend a write with its printed key and any cap the error names (`loopster run` and the Jobs runs name the exact flags in the hint; the other commands name the key). An import run again as it was within 24 hours returns its first job, and an export run again in the same ten-minute clock slot the same export (the `loopster-import` and `loopster-export` skills). |
 | 6 | not found (a 404) | Check the id. |
 | 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed, except after `loopster functions run` with more than 1,000 inputs: earlier calls may have started (`details.started`). The code says which; ask the user. |
 
-Exit 7 has several causes: read the code before you answer.
+Exit 7 has several causes: read the code before you answer. `loopster schema` lists the codes each exit code can carry (`exitCodeCauses`).
 
 ## Cost and approval: nothing ran or changed on that call
 
@@ -40,10 +40,10 @@ Exit 7 has several causes: read the code before you answer.
 |---|---|
 | `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
 | `cost_cap_unpriced_columns` | A column has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
-| `approval_required` | The command waits for the user's yes to a price or a change (a run, an insert or an edit on an Auto-run table, a schedule). Ask in the chat. Never add the flag the hint names on your own (house rules, section 4d). |
-| `confirmation_required` | A delete, a publish, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
-| `not_confirmed` | The user said no at the terminal. Stop. |
-| `no_estimate` | The action has no up-front price. Ask; `--max-cost` with `--allow-unpriced` only after the user's yes. |
+| `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
+| `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
+| `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
+| `no_estimate` | There is no up-front price, so nothing started. On a command that takes `--max-cost`: ask, and pass `--max-cost` with `--allow-unpriced` only if the user agreed to a run with no up-front price. On a schedule or another command, no flag can approve it: tell the user. |
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
 | `daily_cogs_limit` | A daily safety limit, reset at midnight UTC. Wait; topping up does not lift it. |
 | `workspace_limit` | A limit of the workspace. Stop and tell the user. |
@@ -58,7 +58,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Code | What to do |
 |---|---|
 | `wait_timeout` | The wait ran out (exit 5) and the work goes on. Check it by the id in `details` (`loopster runs get <run>`, or the job or export read the `loopster-import` and `loopster-export` skills give), then watch it again. Never start it again. |
-| `timeout` | A request got no answer in time (exit 5). It may have been applied: check before anything is sent again, and resend a write only with its printed key, `error.details.idempotencyKey`. A run whose start timed out printed no run id: look for it in `loopster runs list`. |
+| `timeout` | A request got no answer in time (exit 5). It may have been applied: check before anything is sent again, and resend a write with its printed key, `error.details.idempotencyKey`, and any cap the error names (`loopster run` and the Jobs runs name the exact flags in the hint; the other commands name the key). A run whose start timed out printed no run id: look for it in `loopster runs list`. |
 | `maintenance` | Loopster is down for maintenance (exit 5). Wait (`details.retryAfter` when it is given), then try again. |
 | `update_unavailable` | `loopster update` could not ask npm for the newest version (exit 5). Check the connection and try again; nothing was started. |
 
@@ -66,7 +66,7 @@ Real usage depends on your use case and settings, so always check the final cost
 
 | Code | What to do |
 |---|---|
-| `nothing_started` | A 503 (exit 1): nothing ran or was charged. Send the same request again after `Retry-After`, with the same idempotency key. |
+| `nothing_started` | A 503 (exit 5): nothing ran or was charged, so it is safe to send again. Send the same request after `Retry-After`, with the same idempotency key. |
 | `nothing_started_internal` | A 500 (exit 1): nothing started, but trying again now will likely fail the same way. Tell the user and try later. |
 | `details.nothingStored` is true | A row write stored nothing. Send it again with the same idempotency key. |
 
@@ -81,6 +81,7 @@ All exit 3 unless the row says otherwise. Each goes back to the `loopster-setup`
 | `sign_in_refused` | The sign-in was denied in the browser. Ask the user, then start again. |
 | `sign_in_timeout` | No answer from the browser within 5 minutes, or the short code expired (about 10 minutes). Start again; a device sign-in shows a new code. |
 | `credentials_file_open` | The saved credentials file can be read by other users, so it is not used. The user runs `chmod 600` on the file the message names, and replaces the keys in it if others could have read them. |
+| `credentials_not_writable` | The folder for saved credentials cannot be written (a read-only home, a sandbox), so no sign-in was started. Use LOOPSTER_API_KEY, which the user sets themselves (nothing is saved then), or the user sets XDG_CONFIG_HOME to a writable folder. |
 | `invalid_api_key` | The key is wrong or revoked. The user creates a new one under Settings → Loopster API. |
 | `key_expired` | The key passed its end date. The user creates a new one. |
 | `oauth_failed` | Read the code before the exit: exit 3 when the browser or the code check failed after the user acted (sign in again); exit 1 when the sign-in server answered wrongly (try later, or use a key). |
@@ -96,6 +97,7 @@ All exit 3 unless the row says otherwise. Each goes back to the `loopster-setup`
 | 422 | As house rules, section 11 has it. |
 | 429, `search_concurrency` | Wait `Retry-After` (`details.retryAfter`). A workspace runs at most 4 searches at once. To make fewer calls from then on, follow the `fewer-requests` skill. |
 | `api_url_not_pinned` | Exit 2: LOOPSTER_API_URL names another address than the one the saved sign-in was made for. Ask the user which API they mean (`references/chat-or-command-line.md`, section 1). |
+| `api_url_unconfirmed` | Exit 2: a key from LOOPSTER_API_KEY, `--token` or `loopster login --with-key` goes to a non-production LOOPSTER_API_URL only when `--api-url` names it; nothing was sent. Ask the user whether that address is the one they mean, and only then pass `--api-url` (`references/chat-or-command-line.md`, section 1). |
 | `upload_failed`, `import_failed` | The `loopster-import` skill. |
 | `file_exists`, `download_failed`, `export_failed` | The `loopster-export` skill. |
 | any other code | An API code the command line prints as it comes: read `message` and `hint`, and act on the exit code. |

@@ -4,7 +4,7 @@ description: Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or a
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.43"
+  version: "0.80.44"
 ---
 
 # Set up Loopster
@@ -32,7 +32,7 @@ loopster whoami
 - `loopster whoami` exits 0: signed in. It names the workspace, the role and whether it can spend (`canSpend`); tell the user the workspace. Go to Step 3.
 - Exit 3: not signed in, or the key is wrong or expired. Go to Step 2b.
 - Exit 5: app.loopster.ai cannot be reached from this shell. Use the Loopster tools instead, and say why.
-- Never use `loopster auth status` as the check: it sends no key to the API, and says signed in even for a revoked key.
+- `loopster auth status` also asks the API (`signedIn`, and the `reason` when a key is refused, such as revoked or expired). Still check with `loopster whoami`: it names the role and `canSpend` too.
 
 ## Step 2: Connect
 
@@ -55,7 +55,7 @@ After connecting, some tools need a restart before the new tools appear. Then ca
 
 Never print, echo or log a key, never write one into a file you create, never put one on the command line (`--token` shows it in the process list), and never ask the user to paste one into the chat. Pick one way:
 
-**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from Settings → Loopster API (Editor to build and run; Member reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. Before the first command, run `loopster auth status` and check the API it names is the one the user means: a key in the environment goes wherever LOOPSTER_API_URL points.
+**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from Settings → Loopster API (Editor to build and run; Member reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. A key in the environment goes to production. When LOOPSTER_API_URL names another address, every command exits 2 (`api_url_unconfirmed`) until `--api-url` names that address on the command line: pass it only after the user said it is the one they mean.
 
 **Save a key for later runs,** read from stdin, once LOOPSTER_API_KEY is set (or the user types it at the hidden prompt, in their own terminal):
 
@@ -71,21 +71,25 @@ loopster login
 
 It opens Loopster's sign-in page and waits up to 5 minutes for the answer, on 127.0.0.1. It cannot finish on a remote machine or in a container: use a short code or a key there.
 
-**A short code, approved in a browser on any device** (a server, a container, SSH):
+**A short code, approved in a browser on any device** (a server, a container, SSH), in two steps:
 
 ```sh
-loopster login --device > loopster-login.txt 2>&1 &
+loopster login --device --no-wait
 ```
 
-- It prints an address and a code like `ABCD-EFGH`, then waits until someone approves it, or until the code expires (about 10 minutes; then exit 3, `sign_in_timeout`).
-- Run it in the background, as above (the trailing `&`, or your tool's own way to run a command in the background), with its output sent to the file. A command in the foreground hands nothing back until it ends, which is after the approval or after the code expired, so never run it in the foreground and wait. While it waits, read the address and the code from `loopster-login.txt` and tell the user both in the chat at once.
-- Then check every so often with `loopster whoami`, or wait for the background command to end. A foreground shell has its own time limit (often 2 minutes) that kills the command while the code still lives, and a background command can be cancelled at the end of your turn. So when the command is gone and `loopster whoami` still exits 3 after the user says they approved, run `loopster login --device` again and show the NEW code: the old one is dead.
-- If you cannot read a running command's output, say so, and use a key or the Loopster tools instead. Never start a device sign-in without showing the code.
-- Never combine `--device` and `--with-key` (exit 2).
+- It prints the code (`userCode`, like `ABCD-EFGH`), the address (`verificationUri`) and the next command as JSON, and exits at once. Tell the user the address and the code in the chat straight away. The code expires in about 10 minutes (`expiresIn`, in seconds).
+- After the user says they approved it, run:
+
+```sh
+loopster login --device
+```
+
+- It waits for that code's approval and saves the sign-in. If it is stopped before it ends, or the code expired (exit 3, `sign_in_timeout`), start again with `--no-wait` and show the NEW code: the old one is dead.
+- Never start a device sign-in without showing the code. Never combine `--device` and `--with-key` (exit 2); `--no-wait` goes only with `--device`.
 
 Anyone in the workspace can approve a browser or code sign-in, and the command line can then do what their role allows.
 
-**Where it is saved, and where it cannot be.** `loopster login`, `loopster login --device` and `loopster login --with-key` save to `$XDG_CONFIG_HOME/loopster/credentials.json` (or `~/.config/loopster/credentials.json`), pinned to the API address it was made for. Where the home folder is read-only (a Claude Code or Codex sandbox, a CI container), or app.loopster.ai cannot be reached (exit 5), no sign-in can finish: say "the command line cannot sign in or save credentials in this sandbox", then use the Loopster tools, or ask the user to set LOOPSTER_API_KEY in the environment. Never look for another place to keep a key.
+**Where it is saved, and where it cannot be.** `loopster login`, `loopster login --device` and `loopster login --with-key` save to `$XDG_CONFIG_HOME/loopster/credentials.json` (or `~/.config/loopster/credentials.json`), pinned to the API address it was made for. Where the home folder is read-only (a Claude Code or Codex sandbox, a CI container: exit 3, `credentials_not_writable`, before any sign-in starts), or app.loopster.ai cannot be reached (exit 5), no sign-in can finish: say "the command line cannot sign in or save credentials in this sandbox", then use the Loopster tools, or ask the user to set LOOPSTER_API_KEY in the environment. Never look for another place to keep a key.
 
 **Profiles.** `--profile <name>` (or LOOPSTER_PROFILE) keeps several sign-ins, one per workspace or API.
 
@@ -125,7 +129,7 @@ Ask for the user's company website, or use the domain of their email if you know
 - `run_capability` with `templateId: "loopster-data-enrich-company"`, `inputs: [{"domain": "<their domain>"}]` and `maxCostUsd: 0`.
 - Use a capability here, not a Function or a table: it is a one-off connection check, it is free, and there is nothing to keep.
 - Poll `get_run`, then read `list_run_items`. Parse `output` as JSON.
-- On the command line, the same lookup is free and starts with no cap flag (`--max-cost 0` is refused). A priced action would ask `[y/N]` at a terminal, or exit 7 with its price in a script; never answer the question yourself, and pass its cap only after the user's yes (house rules, section 4d):
+- On the command line, the same lookup is free and starts with no cap flag (`--max-cost 0` is refused). A priced action exits 7 with its price for an agent or a script (`--dry-run` shows the price first); pass its cap only after the user's yes (house rules, section 4d):
 
 ```sh
 loopster capabilities run loopster-data-enrich-company --data '{"domain":"<their domain>"}' --wait
