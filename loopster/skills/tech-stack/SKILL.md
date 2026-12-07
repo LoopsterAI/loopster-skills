@@ -4,7 +4,7 @@ description: Find which tools these companies use (CRM, marketing, data, cloud) 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.44"
+  version: "0.80.48"
 ---
 
 # Tech stack

@@ -1,6 +1,6 @@
 {
   "name": "loopster",
-  "version": "0.80.44",
+  "version": "0.80.48",
   "description": "Run real go-to-market plays with Loopster from your AI agent, through the Loopster tools or the loopster command line: build lists, find contacts, route inbound, clean your CRM, launch outbound, and load, run and export tables.",
   "author": {
     "name": "Loopster"

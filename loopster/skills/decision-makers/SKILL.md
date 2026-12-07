@@ -4,7 +4,7 @@ description: Find the people who decide or influence a purchase at companies the
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.44"
+  version: "0.80.48"
 ---
 
 # Decision makers

@@ -41,7 +41,7 @@ For round details (amount, investors), use template `predict-leads-find-financin
 
 ## Tech stack (switch or integrate)
 
-Template `predict-leads-find-tech-stack`, key `predictLeadsFindTechStack`. The output lists technologies with detection strength, plus the competing tools found.
+Template `predict-leads-find-tech-stack`, key `predictLeadsFindTechStack`. The output lists technologies with detection strength, plus whether each was a real adoption and the competing tools found.
 
 - **Switch play:** a competitor's tool is detected. The angle is the one-line difference in `loopster-context.md`.
 - **Integrate play:** a tool you integrate with is detected. The angle is "works with the <tool> you already use".

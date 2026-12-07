@@ -12,7 +12,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Field | Source | Runs as | Function step? | List price |
 |---|---|---|---|---|
 | Name, industry, employees, revenue range, HQ, founded, LinkedIn URL (output keys include `found`, `industry`, `employee_count` and `employee_range`; read one row to see the rest) | `loopster-data-enrich-company` | capability | yes | free |
-| Extended firmographics, NAICS, funding stage | `predict-leads-enrich-company-extended` | column template | yes | $0.0017 |
+| Extended firmographics, NAICS, revenue range | `predict-leads-enrich-company-extended` | column template | yes | $0.0017 |
 | Company profile, parent and subsidiaries | `predict-leads-enrich-company` | column template | yes | $0.0017 |
 | Firmographics (second source) | `ai-ark-enrich-company` | capability | yes | $0.0003 |
 | Website text (pricing, about, careers) for an AI summary | `predict-leads-website-subpages` | column template | yes | $0.0017 |

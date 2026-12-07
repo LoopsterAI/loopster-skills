@@ -739,7 +739,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Field | Source | Runs as | Function step? | List price |
 |---|---|---|---|---|
 | Name, industry, employees, revenue range, HQ, founded, LinkedIn URL (output keys include `found`, `industry`, `employee_count` and `employee_range`; read one row to see the rest) | `loopster-data-enrich-company` | capability | yes | free |
-| Extended firmographics, NAICS, funding stage | `predict-leads-enrich-company-extended` | column template | yes | $0.0017 |
+| Extended firmographics, NAICS, revenue range | `predict-leads-enrich-company-extended` | column template | yes | $0.0017 |
 | Company profile, parent and subsidiaries | `predict-leads-enrich-company` | column template | yes | $0.0017 |
 | Firmographics (second source) | `ai-ark-enrich-company` | capability | yes | $0.0003 |
 | Website text (pricing, about, careers) for an AI summary | `predict-leads-website-subpages` | column template | yes | $0.0017 |
@@ -1005,7 +1005,7 @@ For round details (amount, investors), use template `predict-leads-find-financin
 
 ## Tech stack (switch or integrate)
 
-Template `predict-leads-find-tech-stack`, key `predictLeadsFindTechStack`. The output lists technologies with detection strength, plus the competing tools found.
+Template `predict-leads-find-tech-stack`, key `predictLeadsFindTechStack`. The output lists technologies with detection strength, plus whether each was a real adoption and the competing tools found.
 
 - **Switch play:** a competitor's tool is detected. The angle is the one-line difference in `loopster-context.md`.
 - **Integrate play:** a tool you integrate with is detected. The angle is "works with the <tool> you already use".
