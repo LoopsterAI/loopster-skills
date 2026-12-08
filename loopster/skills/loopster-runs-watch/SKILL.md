@@ -4,7 +4,7 @@ description: Follow a Loopster run to its end, check how one is going, read its 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.48"
+  version: "0.80.50"
 ---
 
 # Follow a run
@@ -37,6 +37,6 @@ Poll `get_run` with the `runId` until `status` is not `running`. Then read `list
 
 ## Stopping a run
 
-`cancel_run` or `loopster runs cancel <run>` stops one run's queued and running cells. `stop_run` or `loopster tables stop <table>` stops everything on a table, Auto-run work included; on the Loopster tools, turn Auto-run off first, or the work starts again. A cancel is not a refund: what finished stays and is charged. Ask the user before you stop a run they started.
+`cancel_run` or `loopster runs cancel <run>` removes one run's queued cells; work already running finishes and is billed. `stop_run` or `loopster tables stop <table>` stops everything on a table, Auto-run work included; on the Loopster tools, turn Auto-run off first, or the work starts again. A cancel is not a refund: what finished stays and is charged. Ask the user before you stop a run they started.
 
 Errors while reading: the `loopster-errors` skill.

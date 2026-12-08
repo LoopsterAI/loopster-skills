@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.48"
+  version: "0.80.50"
 ---
 
 # Read a Loopster error

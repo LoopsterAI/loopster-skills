@@ -4,7 +4,7 @@ description: Size a market in one free step: how many companies or people match 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.48"
+  version: "0.80.50"
 ---
 
 # Market size

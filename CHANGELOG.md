@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.80.48
+## 0.80.50
 
 Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: the `latest` tag).
 
