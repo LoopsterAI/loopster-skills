@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Read a Loopster error
@@ -39,7 +39,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | Code | What to do |
 |---|---|
 | `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
-| `cost_cap_unpriced_columns` | A column has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
+| `cost_cap_unpriced_columns`, `cost_cap_unpriced_steps` | A column or a step has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
 | `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
 | `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
 | `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
@@ -49,7 +49,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `workspace_limit` | A limit of the workspace. Stop and tell the user. |
 | `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (Settings → Loopster API) or their own sign-in. |
 | `spend_limit_raise_in_app` | A spend limit is raised or removed only in the Loopster app, by the user. Never raise one. |
-| `trial_limit`, `trial_expired` | The account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
+| `trial_limit`, `trial_expired`, `trial_records_used_up` | The trial's free records are used up, or the account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

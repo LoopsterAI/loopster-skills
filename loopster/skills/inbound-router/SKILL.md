@@ -4,7 +4,7 @@ description: Build an inbound lead router in Loopster. Every form fill, signup o
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Inbound router

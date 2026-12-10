@@ -4,7 +4,7 @@ description: Follow a Loopster run to its end, check how one is going, read its 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Follow a run

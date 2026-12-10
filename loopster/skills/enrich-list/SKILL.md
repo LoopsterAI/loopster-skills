@@ -4,7 +4,7 @@ description: Add data to a list of companies or people (a CSV, a pasted list, a 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Enrich a list
@@ -112,7 +112,7 @@ The most common request, and the easiest to overpay for. Follow this order:
 2. **Latest profile** (current company, title, role start date): `loopster-data-enrich-person` on the URL (free). Its profiles refresh about every 55 days.
 3. **Paid steps only for the rows steps 1 and 2 missed.** Price them on those rows and offer them first:
    - URL still missing: `surfe-find-profile` ($0.0127) or `icypeas-email-to-linkedin` ($0.0325);
-   - no profile from step 2: live profile, `enrich-professional-profile` ($0.0015) as a table column with `execution_mode: "managed"`.
+   - no profile from step 2: live profile, `enrich-professional-profile` ($0.003) as a table column with `execution_mode: "managed"`.
 
    "Latest" in the request is not a reason to re-check rows step 2 answered. Offer a live check of those rows only if the user asks for today's data, as a separate option after the misses, with its own price.
 4. **AI web research only for what's left.** Tell the user how many rows that is. Then price a test on 3 of those rows, get the user's yes, and run it with `maxCostUsd` (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).

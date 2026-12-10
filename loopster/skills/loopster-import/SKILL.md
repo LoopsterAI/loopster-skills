@@ -4,7 +4,7 @@ description: Load a CSV, NDJSON or JSONL file into a Loopster table, through the
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Load a file into a table

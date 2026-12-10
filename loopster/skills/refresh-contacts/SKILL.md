@@ -4,7 +4,7 @@ description: Check whether the people on an old contact list still work where th
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Refresh contacts

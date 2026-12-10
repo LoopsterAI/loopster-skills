@@ -4,7 +4,7 @@ description: Run the columns of a Loopster table that is already set up, priced 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Run a table's columns, priced first

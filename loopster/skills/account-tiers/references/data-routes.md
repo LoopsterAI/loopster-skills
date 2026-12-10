@@ -40,7 +40,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | LinkedIn URL from name + company | `search_people` with `personName` + `specificCompanies` | search | no | free |
 | LinkedIn URL (paid, for misses) | `surfe-find-profile` (name + company) | capability | yes | $0.0127 |
 | LinkedIn URL (paid, for misses) | `icypeas-email-to-linkedin` (email) | capability | no | $0.0325 |
-| Live profile, positions, about, skills | `enrich-professional-profile` | capability* | no | $0.0015 |
+| Live profile, positions, about, skills | `enrich-professional-profile` | capability* | no | $0.003 |
 | Recent posts (for personalization) | `professional-person-posts` | capability* | no | $0.006 |
 | Person enrichment (second source) | `ai-ark-enrich-person` | capability | yes | $0.0013 |
 | Personality profile | `ai-ark-personality-profile` | capability | yes | $0.05 |

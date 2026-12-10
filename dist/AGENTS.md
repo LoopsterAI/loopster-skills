@@ -249,7 +249,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Job | Rung 1 (free) | Then, only for the misses |
 |---|---|---|
 | A person's LinkedIn URL | With an email: `loopster-data-email-to-linkedin`. With name + company: `search_people` with `personName` + `specificCompanies`, batching about 25 names and their companies per call (one call returns at most 50 records: if `nextCursor` comes back, page on with `searchId` and `cursor` until every match is read), then keeping a record only when both name and company match | `surfe-find-profile` ($0.0127), `icypeas-email-to-linkedin` ($0.0325) |
-| Latest profile: current company, title, role start date (LinkedIn URL known) | `loopster-data-enrich-person` (profiles refresh about every 55 days) | Live profile, `enrich-professional-profile` ($0.0015; a table column with `execution_mode: "managed"`) |
+| Latest profile: current company, title, role start date (LinkedIn URL known) | `loopster-data-enrich-person` (profiles refresh about every 55 days) | Live profile, `enrich-professional-profile` ($0.003; a table column with `execution_mode: "managed"`) |
 | Has this person changed jobs? | The `champion-tracker` watchlist (free lookups and formulas) | Live profile for the people who matter |
 | Work email | `loopster-data-find-work-email` (check it's on the current company's domain) | The "Find work email" Function: Icypeas ($0.0064), then Findymail ($0.0127) |
 | Mobile number | `loopster-data-find-phone-number` | `ai-ark-find-mobile-phone` ($0.013), then pricier providers |
@@ -767,7 +767,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | LinkedIn URL from name + company | `search_people` with `personName` + `specificCompanies` | search | no | free |
 | LinkedIn URL (paid, for misses) | `surfe-find-profile` (name + company) | capability | yes | $0.0127 |
 | LinkedIn URL (paid, for misses) | `icypeas-email-to-linkedin` (email) | capability | no | $0.0325 |
-| Live profile, positions, about, skills | `enrich-professional-profile` | capability* | no | $0.0015 |
+| Live profile, positions, about, skills | `enrich-professional-profile` | capability* | no | $0.003 |
 | Recent posts (for personalization) | `professional-person-posts` | capability* | no | $0.006 |
 | Person enrichment (second source) | `ai-ark-enrich-person` | capability | yes | $0.0013 |
 | Personality profile | `ai-ark-personality-profile` | capability | yes | $0.05 |
@@ -1192,7 +1192,7 @@ Show the plan in a few lines before you start (house rules, section 4b): the tab
 5. **Split the movers:**
    - **Joined an ICP company:** outreach. They go to `contact-finder` (new work email; it reuses the Find work email Function for anyone the free pass misses) and then `outbound-launch`.
    - **Left a customer:** a risk. Find who now holds their role there: `search_people` with `specificCompanies` set to the customer and the persona titles. Tell the user, and alert the account owner only after a yes (step 8).
-6. **Freshness:** Loopster Data profiles show `days_since_refresh`. Profiles refresh about every 55 days, so a move can take weeks to appear. For a mover the user cares about, confirm with `enrich-professional-profile`. It's a live lookup at about $0.0015. It can't go in a Function. As a table column, set `execution_mode: "managed"` and trigger it on the mover `rowIds` only. As a capability, it needs the user's own key for the professional-network provider, or Loopster's account saved as that provider's default; ask before setting it.
+6. **Freshness:** Loopster Data profiles show `days_since_refresh`. Profiles refresh about every 55 days, so a move can take weeks to appear. For a mover the user cares about, confirm with `enrich-professional-profile`. It's a live lookup at about $0.003. It can't go in a Function. As a table column, set `execution_mode: "managed"` and trigger it on the mover `rowIds` only. As a capability, it needs the user's own key for the professional-network provider, or Loopster's account saved as that provider's default; ask before setting it.
 7. **Write an opener field** for each mover: a `Champion note` column (AI, or written by you) with one sentence about the move. `outbound-launch` reads it as the signal for the first line.
    - If `Champion note · Loopster skill` is in the "Functions" section of `loopster-context.md` or `list_functions`, add one `run-function` column that calls it instead of an AI column.
    - Trigger it on the mover `rowIds` only. Price it first (`estimate_trigger_cost` for a plain AI column; for a `run-function` column, the Function's `maxUsdPerRun` × movers plus its AI step measured on 10) and ask. Run 1 first, then 10. Show the notes and the real cost (`get_wallet` `consumedUsd` before and after), and run the rest only after a yes, 100 `rowIds` at a time. Stop and ask if a batch costs more than 1.5 times its share of the quote.
@@ -2141,7 +2141,7 @@ List prices from `list_capabilities` (read the live `cost` before you quote):
 - company posts: about $0.04 listed;
 - person posts: $0.006 at the default of 50 results (billed per page of 25 results);
 - one post's reactions or comments: about $0.04 listed at the default limit of 25 (billed per item returned);
-- profiles: $0.0015 per person.
+- profiles: up to $0.003 per person.
 
 **Volume:** the reactions and comments columns take a `limit` setting (about 25 by default) and bill per item returned, so a higher `limit` pulls more people and costs more. Read the setting with `get_column_template` before raising it. Commenters are the warmest and say the most, so favour posts with comments. Set the expectation up front: 3 posts typically give 50 to 90 people before filtering.
 
@@ -2204,7 +2204,7 @@ Engager profile URLs often use member ids (`/in/ACoAA…`), not vanity handles.
 3. Write each Formula so it always returns a value: set `optionalMentions` on it with `update_column` so an empty field gets through, and return the text `not found` when the field is empty.
 
 **Then, on either route:**
-1. For rows where the vanity URL is `not found`, add `enrich-professional-profile` with `execution_mode: "managed"` (a live profile, $0.0015). It can't be a Function step, so it stays a table column. Price it, ask, and run only on those rows (pass their `rowIds`). Pull the same three fields from it with their own Formula columns, each returning `not found` when its field is empty.
+1. For rows where the vanity URL is `not found`, add `enrich-professional-profile` with `execution_mode: "managed"` (a live profile, $0.003). It can't be a Function step, so it stays a table column. Price it, ask, and run only on those rows (pass their `rowIds`). Pull the same three fields from it with their own Formula columns, each returning `not found` when its field is empty.
 2. Add a Formula column `Resolved URL` that returns the free profile's vanity URL, or the live profile's when the first is `not found`. Set `optionalMentions` on it so a blank live-profile cell gets through. Do the same for `Resolved title` and `Resolved company domain`. Read Step 5 and the merge from these three columns.
 3. **Now merge:** group rows by `Resolved URL`. Keep one row per person, with `Times engaged` set to the number of different posts they engaged with (a reaction and a comment on one post count once), and the post names and comment text joined into `Post` and `Comment`. Leave rows whose `Resolved URL` is `not found` as separate rows. The merge is table editing and stays in the table.
 
@@ -2397,7 +2397,7 @@ The most common request, and the easiest to overpay for. Follow this order:
 2. **Latest profile** (current company, title, role start date): `loopster-data-enrich-person` on the URL (free). Its profiles refresh about every 55 days.
 3. **Paid steps only for the rows steps 1 and 2 missed.** Price them on those rows and offer them first:
    - URL still missing: `surfe-find-profile` ($0.0127) or `icypeas-email-to-linkedin` ($0.0325);
-   - no profile from step 2: live profile, `enrich-professional-profile` ($0.0015) as a table column with `execution_mode: "managed"`.
+   - no profile from step 2: live profile, `enrich-professional-profile` ($0.003) as a table column with `execution_mode: "managed"`.
 
    "Latest" in the request is not a reason to re-check rows step 2 answered. Offer a live check of those rows only if the user asks for today's data, as a separate option after the misses, with its own price.
 4. **AI web research only for what's left.** Tell the user how many rows that is. Then price a test on 3 of those rows, get the user's yes, and run it with `maxCostUsd` (house rules, section 3, "Measure first"). Read the real cost with `get_usage`, and only then ask for the rest, quoting the measured figure in the big-spend shape (section 4c).
@@ -3695,7 +3695,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | Code | What to do |
 |---|---|
 | `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
-| `cost_cap_unpriced_columns` | A column has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
+| `cost_cap_unpriced_columns`, `cost_cap_unpriced_steps` | A column or a step has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
 | `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
 | `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
 | `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
@@ -3705,7 +3705,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `workspace_limit` | A limit of the workspace. Stop and tell the user. |
 | `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (Settings → Loopster API) or their own sign-in. |
 | `spend_limit_raise_in_app` | A spend limit is raised or removed only in the Loopster app, by the user. Never raise one. |
-| `trial_limit`, `trial_expired` | The account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
+| `trial_limit`, `trial_expired`, `trial_records_used_up` | The trial's free records are used up, or the account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

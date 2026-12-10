@@ -64,7 +64,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Job | Rung 1 (free) | Then, only for the misses |
 |---|---|---|
 | A person's LinkedIn URL | With an email: `loopster-data-email-to-linkedin`. With name + company: `search_people` with `personName` + `specificCompanies`, batching about 25 names and their companies per call (one call returns at most 50 records: if `nextCursor` comes back, page on with `searchId` and `cursor` until every match is read), then keeping a record only when both name and company match | `surfe-find-profile` ($0.0127), `icypeas-email-to-linkedin` ($0.0325) |
-| Latest profile: current company, title, role start date (LinkedIn URL known) | `loopster-data-enrich-person` (profiles refresh about every 55 days) | Live profile, `enrich-professional-profile` ($0.0015; a table column with `execution_mode: "managed"`) |
+| Latest profile: current company, title, role start date (LinkedIn URL known) | `loopster-data-enrich-person` (profiles refresh about every 55 days) | Live profile, `enrich-professional-profile` ($0.003; a table column with `execution_mode: "managed"`) |
 | Has this person changed jobs? | The `champion-tracker` watchlist (free lookups and formulas) | Live profile for the people who matter |
 | Work email | `loopster-data-find-work-email` (check it's on the current company's domain) | The "Find work email" Function: Icypeas ($0.0064), then Findymail ($0.0127) |
 | Mobile number | `loopster-data-find-phone-number` | `ai-ark-find-mobile-phone` ($0.013), then pricier providers |

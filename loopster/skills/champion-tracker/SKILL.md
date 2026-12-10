@@ -4,7 +4,7 @@ description: Turn your happiest customers' people into pipeline. Finds customer 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Champion tracker
@@ -89,7 +89,7 @@ Show the plan in a few lines before you start (house rules, section 4b): the tab
 5. **Split the movers:**
    - **Joined an ICP company:** outreach. They go to `contact-finder` (new work email; it reuses the Find work email Function for anyone the free pass misses) and then `outbound-launch`.
    - **Left a customer:** a risk. Find who now holds their role there: `search_people` with `specificCompanies` set to the customer and the persona titles. Tell the user, and alert the account owner only after a yes (step 8).
-6. **Freshness:** Loopster Data profiles show `days_since_refresh`. Profiles refresh about every 55 days, so a move can take weeks to appear. For a mover the user cares about, confirm with `enrich-professional-profile`. It's a live lookup at about $0.0015. It can't go in a Function. As a table column, set `execution_mode: "managed"` and trigger it on the mover `rowIds` only. As a capability, it needs the user's own key for the professional-network provider, or Loopster's account saved as that provider's default; ask before setting it.
+6. **Freshness:** Loopster Data profiles show `days_since_refresh`. Profiles refresh about every 55 days, so a move can take weeks to appear. For a mover the user cares about, confirm with `enrich-professional-profile`. It's a live lookup at about $0.003. It can't go in a Function. As a table column, set `execution_mode: "managed"` and trigger it on the mover `rowIds` only. As a capability, it needs the user's own key for the professional-network provider, or Loopster's account saved as that provider's default; ask before setting it.
 7. **Write an opener field** for each mover: a `Champion note` column (AI, or written by you) with one sentence about the move. `outbound-launch` reads it as the signal for the first line.
    - If `Champion note · Loopster skill` is in the "Functions" section of `loopster-context.md` or `list_functions`, add one `run-function` column that calls it instead of an AI column.
    - Trigger it on the mover `rowIds` only. Price it first (`estimate_trigger_cost` for a plain AI column; for a `run-function` column, the Function's `maxUsdPerRun` × movers plus its AI step measured on 10) and ask. Run 1 first, then 10. Show the notes and the real cost (`get_wallet` `consumedUsd` before and after), and run the rest only after a yes, 100 `rowIds` at a time. Stop and ask if a batch costs more than 1.5 times its share of the quote.

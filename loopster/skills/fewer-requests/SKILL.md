@@ -4,7 +4,7 @@ description: Do the same Loopster work in fewer API requests. Every Loopster MCP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Fewer requests

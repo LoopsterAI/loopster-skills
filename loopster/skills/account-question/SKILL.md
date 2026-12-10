@@ -4,7 +4,7 @@ description: Answer one yes/no question about every company in a list (for examp
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Account question

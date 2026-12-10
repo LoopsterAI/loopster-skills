@@ -4,7 +4,7 @@ description: Turn LinkedIn engagement and event attendance into qualified leads.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.50"
+  version: "0.80.52"
 ---
 
 # Engager leads
@@ -56,7 +56,7 @@ List prices from `list_capabilities` (read the live `cost` before you quote):
 - company posts: about $0.04 listed;
 - person posts: $0.006 at the default of 50 results (billed per page of 25 results);
 - one post's reactions or comments: about $0.04 listed at the default limit of 25 (billed per item returned);
-- profiles: $0.0015 per person.
+- profiles: up to $0.003 per person.
 
 **Volume:** the reactions and comments columns take a `limit` setting (about 25 by default) and bill per item returned, so a higher `limit` pulls more people and costs more. Read the setting with `get_column_template` before raising it. Commenters are the warmest and say the most, so favour posts with comments. Set the expectation up front: 3 posts typically give 50 to 90 people before filtering.
 
@@ -119,7 +119,7 @@ Engager profile URLs often use member ids (`/in/ACoAA…`), not vanity handles.
 3. Write each Formula so it always returns a value: set `optionalMentions` on it with `update_column` so an empty field gets through, and return the text `not found` when the field is empty.
 
 **Then, on either route:**
-1. For rows where the vanity URL is `not found`, add `enrich-professional-profile` with `execution_mode: "managed"` (a live profile, $0.0015). It can't be a Function step, so it stays a table column. Price it, ask, and run only on those rows (pass their `rowIds`). Pull the same three fields from it with their own Formula columns, each returning `not found` when its field is empty.
+1. For rows where the vanity URL is `not found`, add `enrich-professional-profile` with `execution_mode: "managed"` (a live profile, $0.003). It can't be a Function step, so it stays a table column. Price it, ask, and run only on those rows (pass their `rowIds`). Pull the same three fields from it with their own Formula columns, each returning `not found` when its field is empty.
 2. Add a Formula column `Resolved URL` that returns the free profile's vanity URL, or the live profile's when the first is `not found`. Set `optionalMentions` on it so a blank live-profile cell gets through. Do the same for `Resolved title` and `Resolved company domain`. Read Step 5 and the merge from these three columns.
 3. **Now merge:** group rows by `Resolved URL`. Keep one row per person, with `Times engaged` set to the number of different posts they engaged with (a reaction and a comment on one post count once), and the post names and comment text joined into `Post` and `Comment`. Leave rows whose `Resolved URL` is `not found` as separate rows. The merge is table editing and stays in the table.
 
