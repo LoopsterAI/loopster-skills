@@ -4,7 +4,7 @@ description: Find the work email of a few named people, or of the people in one 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.52"
+  version: "0.80.56"
 ---
 
 # Work email
