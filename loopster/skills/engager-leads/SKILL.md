@@ -4,7 +4,7 @@ description: Turn LinkedIn engagement and event attendance into qualified leads.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.60"
+  version: "0.80.61"
 ---
 
 # Engager leads

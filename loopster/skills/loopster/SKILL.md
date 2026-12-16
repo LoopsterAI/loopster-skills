@@ -4,7 +4,7 @@ description: Start here for anything in Loopster, the go-to-market data and enri
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.60"
+  version: "0.80.61"
 ---
 
 # Loopster: start here

@@ -3714,9 +3714,11 @@ Real usage depends on your use case and settings, so always check the final cost
 | Code | What to do |
 |---|---|
 | `wait_timeout` | The wait ran out (exit 5) and the work goes on. Check it by the id in `details` (`loopster runs get <run>`, or the job or export read the `loopster-import` and `loopster-export` skills give), then watch it again. Never start it again. |
+| `run_paused` | The run being followed is paused (exit 5). Nothing was lost, and it goes on when someone resumes it. Check it later by the id in `details`; never start it again. |
 | `timeout` | A request got no answer in time (exit 5). It may have been applied: check before anything is sent again, and resend a write with its printed key, `error.details.idempotencyKey`, and any cap the error names (`loopster run` and the Jobs runs name the exact flags in the hint; the other commands name the key). A run whose start timed out printed no run id: look for it in `loopster runs list`. |
 | `maintenance` | Loopster is down for maintenance (exit 5). Wait (`details.retryAfter` when it is given), then try again. |
 | `update_unavailable` | `loopster update` could not ask npm for the newest version (exit 5). Check the connection and try again; nothing was started. |
+| `idempotency_key_in_progress` | The first request with this idempotency key is still running (exit 5); nothing new was started. Wait a moment, then send the same command again with the same key, `error.details.idempotencyKey`, and any cap the hint names, to get its answer. Never send it again with a new key. |
 
 ## Nothing started
 
