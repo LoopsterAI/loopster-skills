@@ -4,7 +4,7 @@ description: Fill in company fields (industry, employee count and range, revenue
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.56"
+  version: "0.80.60"
 ---
 
 # Enrich accounts

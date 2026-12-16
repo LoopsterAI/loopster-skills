@@ -4,7 +4,7 @@ description: Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or a
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.56"
+  version: "0.80.60"
 ---
 
 # Set up Loopster

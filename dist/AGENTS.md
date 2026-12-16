@@ -893,8 +893,8 @@ Real usage depends on your use case and settings, so always check the final cost
 | alt | `better-contact-find-work-email` | LinkedIn URL or name + company | $0.034 | Yes |
 | alt | `surfe-find-work-email` | LinkedIn URL or name + company | $0.034 | Yes |
 | alt | `contactout-find-work-email` | `linkedin_url` | $0.039 | No |
+| alt | `wiza-find-work-email` | profile URL or name + company | $0.0429 | Yes |
 | alt | `full-enrich-find-work-email` | LinkedIn URL or name + company | $0.0476 | Yes |
-| alt | `wiza-find-work-email` | profile URL or name + company | $0.052 | Yes |
 | own key | `hunter-find-email`, `prospeo-email-finder` | name + domain or company | wallet $0 | `hunter-find-email` Yes; `prospeo-email-finder` No |
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
@@ -906,7 +906,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | 1 | `loopster-data-find-phone-number` | `linkedin_url` | free | Yes |
 | 2 | `ai-ark-find-mobile-phone` | LinkedIn URL, or domain + full name | $0.013 | Yes |
 | 3 | `findymail-find-mobile-phone` | `linkedin_url` | $0.0871 | No |
-| alt | `wiza-find-mobile-phone` | profile URL or name + company | $0.13 | Yes |
+| alt | `wiza-find-mobile-phone` | profile URL or name + company | $0.1071 | Yes |
 | alt | `contactout-find-mobile-phone` | `linkedin_url` | $0.2783 | No |
 | alt | `surfe-find-mobile-phone`, `better-contact-find-mobile-phone` | LinkedIn URL or name + company | $0.3208 | Yes |
 | alt | `full-enrich-find-mobile-phone` | LinkedIn URL or name + company | $0.7467 | Yes |
