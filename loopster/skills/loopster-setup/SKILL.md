@@ -4,7 +4,7 @@ description: Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or a
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.61"
+  version: "0.80.63"
 ---
 
 # Set up Loopster
@@ -120,7 +120,7 @@ Also read the "Functions" section of `loopster-context.md` (working folder, then
 
 Plays reuse these Functions first, so this is where the user learns what is already built.
 
-Keep it short. For example: "You're on the Unlimited plan, with `<spendableUsd>` to spend. HubSpot, HeyReach and Slack are connected. Your ICP and tier list are set up. You have more than 5 tables and 3 reusable Functions: Find work email, Why now, ICP tier."
+Keep it short. For example: "You're on the `<plan.name>` plan, with `<spendableUsd>` to spend. HubSpot, HeyReach and Slack are connected. Your ICP and tier list are set up. You have more than 5 tables and 3 reusable Functions: Find work email, Why now, ICP tier."
 
 ## Step 4: First win (free)
 

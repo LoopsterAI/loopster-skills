@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.80.61
+## 0.80.63
 
 Every skill now works through the Loopster tools in the chat or the `loopster` command line, and the five command-line skills join the plugin: 40 in all, 15 plays and 25 single-step skills. One shared folder, `loopster/skills/`, holds every skill for the plugin, the zips, `AGENTS.md` and the `@lpstr/cli` npm package (npm: the `latest` tag).
 
@@ -10,6 +10,7 @@ Every skill now works through the Loopster tools in the chat or the `loopster` c
 - **Shared texts:** new `chat-or-command-line.md` (which surface you have, how to get the command line, which one to pick, where the two differ). House rules for both surfaces: new sections 1b, 4d (spending on the command line) and 6b (what asks first); every section keeps its number. On both surfaces, a write into a table with Auto-run on is priced and asked first, turning Auto-run on asks first, and a Function's list still runs 100 inputs at a time. The tools map gives each tool's `loopster` command.
 - **Build:** refuses a removed skill's name in skill text, an install line other than the published ones, a citation of a house-rules section that does not exist, a command-line job skill that does not point to the house rules, a published file naming a path only the source repo has, and a sentence the code proves wrong (checked against a list of known false claims) in the shared texts, the skills and the READMEs. The single-skill list in the README is written by the build.
 - **Corrected claims:** the skills said things the code does not do, and now say what it does.
+  - `fewer-requests`' request table gives the daily figures each plan really has, older Launch and Scale customers' higher ones included, the free trial's 5 requests a second and 30,000 in all, and Unlimited's add-on blocks; it points to the `X-RateLimit-*` headers as the workspace's own figures. `loopster-setup`'s example names the workspace's own plan, not Unlimited.
   - `run_function` takes `dryRun` and `maxCostUsd`, and `insert_rows` on an Auto-run table takes `dryRun` and `maxCostUsd`: both are priced first and capped. The cap checks only the estimate before the start, so AI steps can cost more.
   - A 3-row paid test is a spend: it is priced and needs the user's yes, like any other.
   - Exit 7 can come after earlier chunks of `loopster functions run` over 1,000 inputs started: read `details.started` before saying nothing ran.

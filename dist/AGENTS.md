@@ -2456,9 +2456,12 @@ Every Loopster MCP tool call is **one API request**, the same as the REST call b
 
 | Plan | Per minute | Per day | Calls that can start paid work, per minute |
 |---|---|---|---|
-| Launch | 500 | 5,000 | 60 |
-| Scale, trial | 2,000 | 30,000 | 240 |
-| Unlimited | 5,000 | 150,000 | 600 |
+| Launch | 500 | 5,000 (10,000 if the organization had a paid plan before November 13, 2026) | 60 |
+| Scale | 2,000 | 30,000 (50,000 if before November 13, 2026) | 240 |
+| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 30,000, and 30,000 in all for the whole trial | 240 |
+| Unlimited | 5,000 | 150,000, plus 150,000 for each API add-on block | 600 |
+
+The workspace's own figures beat this table: a REST answer to a request that used part of a limit carries `X-RateLimit-Limit`, `-Remaining` and `-Scope`, and one that can start paid work also carries `X-RateLimit-Spend-Limit` and `-Spend-Remaining`; they are left off when the count could not be read. Slow down on the first 429.
 
 The calls that can start paid work are `trigger_rows`, `update_cells`, `update_row`, `run_function`, `run_capability`, `create_table` from a paid starter, and `insert_rows` on an Auto-run table.
 
@@ -3667,6 +3670,10 @@ Read a Loopster error and decide what to do next, for the Loopster tools (the an
 
 Act on the error code first; the HTTP status or the exit code is the fallback when there is no code. Before anything is sent again that could spend or write, the house rules apply (`references/house-rules.md`, section 4: never start paid work without a price and a yes). A job's own skill wins over this general table: the `loopster-import` skill for an import, the `loopster-export` skill for a download, the `loopster-run` skill for a run.
 
+## A run that already started
+
+If `details.runId` is present, the work already started, whatever the exit code and whatever the table below says about sending again. Follow that run with the command the error's `hint` names (for a table run, `loopster runs get <run>`) and never start it again. The only safe resend is the same request with `details.idempotencyKey`, which returns the first run instead of a second one.
+
 ## Where the error is
 
 - **Loopster tools:** the answer carries `code` and the HTTP status.
@@ -3678,10 +3685,10 @@ Act on the error code first; the HTTP status or the exit code is the fallback wh
 | Exit | Meaning | What to do |
 |---|---|---|
 | 0 | ok | Read `data`. |
-| 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never for an import (`import_failed`, the `loopster-import` skill). |
+| 1 | server error (a 5xx), or anything else | Retry once later; report it if it repeats. Never when `details.runId` is present (a run already started: follow it, above), and never for an import (`import_failed`, the `loopster-import` skill). |
 | 2 | the command or the request is wrong (also a 409, a 413, and a 422 that is not a cost code) | Fix it; never retry it unchanged. A flag the command does not take, or a command this build does not have: check the command's own help (such as `loopster rows --help --json`) or `loopster schema` (`references/chat-or-command-line.md`, section 2). |
 | 3 | not signed in, or not allowed (a 401 or 403 that is not a spend code) | The `loopster-setup` skill; a role may be missing. |
-| 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again. To make fewer calls from then on, follow the `fewer-requests` skill. |
+| 4 | rate-limited (a 429) | Wait `details.retryAfter` seconds, then send it again, unless `details.runId` is present: that run already started, so follow it and never start it again (above). To make fewer calls from then on, follow the `fewer-requests` skill. |
 | 5 | network, a timeout, a wait that ran out, or `nothing_started` | The work may have started, except after `nothing_started`. Check it first (below); resend a write with its printed key and any cap the error names (`loopster run` and the Jobs runs name the exact flags in the hint; the other commands name the key). An import run again as it was within 24 hours returns its first job, and an export run again in the same ten-minute clock slot the same export (the `loopster-import` and `loopster-export` skills). |
 | 6 | not found (a 404) | Check the id. |
 | 7 | cost or approval required (any 402, and the cost codes whatever their status) | Nothing ran or changed, except after `loopster functions run` with more than 1,000 inputs: earlier calls may have started (`details.started`). The code says which; ask the user. |
@@ -3697,7 +3704,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
 | `cost_cap_unpriced_columns`, `cost_cap_unpriced_steps` | A column or a step has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
 | `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
-| `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. |
+| `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. Two answers from the API are different. `details.needs: ["confirmSends"]` means the run would send to more than one record: ask the user whether it may send, then run again with the same `--max-cost` and the flag `details.next` names. `details.needs: ["pausedRuns"]` means the item has Paused runs: no flag removes it yet, so `--yes` will not help; nothing changed, tell the user. |
 | `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
 | `no_estimate` | There is no up-front price, so nothing started. On a command that takes `--max-cost`: ask, and pass `--max-cost` with `--allow-unpriced` only if the user agreed to a run with no up-front price. On a schedule or another command, no flag can approve it: tell the user. |
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
@@ -4078,7 +4085,7 @@ Also read the "Functions" section of `loopster-context.md` (working folder, then
 
 Plays reuse these Functions first, so this is where the user learns what is already built.
 
-Keep it short. For example: "You're on the Unlimited plan, with `<spendableUsd>` to spend. HubSpot, HeyReach and Slack are connected. Your ICP and tier list are set up. You have more than 5 tables and 3 reusable Functions: Find work email, Why now, ICP tier."
+Keep it short. For example: "You're on the `<plan.name>` plan, with `<spendableUsd>` to spend. HubSpot, HeyReach and Slack are connected. Your ICP and tier list are set up. You have more than 5 tables and 3 reusable Functions: Find work email, Why now, ICP tier."
 
 ## Step 4: First win (free)
 

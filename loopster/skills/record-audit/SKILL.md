@@ -4,7 +4,7 @@ description: Audit company records (from a CRM export or a Loopster table) again
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.61"
+  version: "0.80.63"
 ---
 
 # Record audit

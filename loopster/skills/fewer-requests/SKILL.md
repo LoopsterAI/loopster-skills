@@ -4,7 +4,7 @@ description: Do the same Loopster work in fewer API requests. Every Loopster MCP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.61"
+  version: "0.80.63"
 ---
 
 # Fewer requests
@@ -13,9 +13,12 @@ Every Loopster MCP tool call is **one API request**, the same as the REST call b
 
 | Plan | Per minute | Per day | Calls that can start paid work, per minute |
 |---|---|---|---|
-| Launch | 500 | 5,000 | 60 |
-| Scale, trial | 2,000 | 30,000 | 240 |
-| Unlimited | 5,000 | 150,000 | 600 |
+| Launch | 500 | 5,000 (10,000 if the organization had a paid plan before November 13, 2026) | 60 |
+| Scale | 2,000 | 30,000 (50,000 if before November 13, 2026) | 240 |
+| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 30,000, and 30,000 in all for the whole trial | 240 |
+| Unlimited | 5,000 | 150,000, plus 150,000 for each API add-on block | 600 |
+
+The workspace's own figures beat this table: a REST answer to a request that used part of a limit carries `X-RateLimit-Limit`, `-Remaining` and `-Scope`, and one that can start paid work also carries `X-RateLimit-Spend-Limit` and `-Spend-Remaining`; they are left off when the count could not be read. Slow down on the first 429.
 
 The calls that can start paid work are `trigger_rows`, `update_cells`, `update_row`, `run_function`, `run_capability`, `create_table` from a paid starter, and `insert_rows` on an Auto-run table.
 
