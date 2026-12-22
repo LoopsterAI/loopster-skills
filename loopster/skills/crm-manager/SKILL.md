@@ -4,7 +4,7 @@ description: A RevOps assistant for HubSpot, Salesforce or Attio data in Loopste
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.63"
+  version: "0.80.64"
 ---
 
 # CRM manager

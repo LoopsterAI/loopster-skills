@@ -4,7 +4,7 @@ description: Follow a Loopster run to its end, check how one is going, read its 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.63"
+  version: "0.80.64"
 ---
 
 # Follow a run
@@ -33,7 +33,7 @@ Poll `get_run` with the `runId` until `status` is not `running`. Then read `list
 
 - A run ends as `complete`, `completed_with_errors` or `stopped`.
 - Read each item's output, not only its status: an item can be complete with an output that says nothing was found. Say "not found", not "failed".
-- Save each batch's results to a file before the next batch of the same action: only the newest 1,000 results are kept (house rules, section 10).
+- Save each batch's results to a file before the next batch of the same action: only the newest 1,000 results are kept, none past 30 days (house rules, section 10).
 
 ## Stopping a run
 
