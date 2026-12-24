@@ -4,7 +4,7 @@ description: Build an inbound lead router in Loopster. Every form fill, signup o
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # Inbound router
@@ -80,10 +80,10 @@ Use exact settings from `references/router-columns.md`.
    2. `Personal email`: a Formula; `yes` for gmail.com, outlook.com and similar.
    3. `Company profile`: `loopster-data-enrich-company` on `Domain` (free).
    4. `LinkedIn lookup`: `loopster-data-email-to-linkedin` on the email (free). It adds the profile link to the brief and the CRM record.
-   5. `ICP fit`: an AI column returning `{"tier","reason"}` with the ICP context (`references/router-columns.md`, section 5). Use an AI column, because it can move into the Function and `score-prospect` can't. Don't give it a run condition yet: `Tier` reads this column, and a column that reads a skipped column does not run (house rules, section 9). You add the condition in step 7, inside the Function.
-   6. `Tier`: a Formula combining fit and personal email (`references/router-columns.md`, section 6). A personal email caps the tier at C. Set `optionalMentions` for `ICP fit` on `Tier`. If `ICP fit` is `none`, empty or can't be read, the Formula gives `review`, so no lead is dropped. After step 7, this relies on the `icp_fit` pull-out returning `none` (`references/router-columns.md`, section 10).
+   5. `ICP fit`: an AI column returning `{"tier","reason"}` with the ICP context (`references/router-columns.md`, section 5). Use an AI column, because it can move into the Function and `score-prospect` can't. Leave it without a run condition while you test; you add one for personal emails in step 7, just before you build the Function.
+   6. `Tier`: a Formula combining fit and personal email (`references/router-columns.md`, section 6). A personal email caps the tier at C. It reads `ICP fit` with `firstNonEmpty(@{ICP fit}, 'none')`, because a Formula ignores `optionalMentions`. If `ICP fit` is blank, skipped or can't be read, the Formula gives `review`, so no lead is dropped.
    7. `Route to`: a Formula giving the Slack channel id: the hot channel for A and B, and the review channel for `review`. It is never blank: the review channel is the fallback, and the `Alert` run condition keeps C leads out of Slack (section 7). For owners by region or size, map those fields to channels in the same Formula. True round robin needs a counter, so use one channel per team instead.
-   8. `Brief`: an AI column that writes 3 lines (who, company facts, why they matter), plus a 2-sentence reply draft in the house voice. Give it a run condition so it runs only for A, B and `review`: C leads are never alerted, so they don't need a brief (section 8). Set `optionalMentions` for `ICP fit` on `Brief` too.
+   8. `Brief`: an AI column that writes 3 lines (who, company facts, why they matter), plus a 2-sentence reply draft in the house voice. Give it a run condition so it runs only for A, B and `review`: C leads are never alerted, so they don't need a brief (section 8). Set `optionalMentions` for `ICP fit` on `Brief`.
    9. Destination columns:
        - `Alert`: `slack-send-message`, with `channel_id` set to `@{Route to}` and text set to `@{Brief}`. Give it a run condition for A, B and `review` only (section 9);
        - `CRM`: for Salesforce, `salesforce-upsert-object`. For HubSpot, `hubspot-find-object` looks the contact up by email, then `hubspot-update-object` updates the found record. This only updates contacts that already exist, so a new lead is not added. Say that to the user. To add new contacts, test `hubspot-create-object` with `objectType: "contacts"` on the made-up lead in a test portal first;

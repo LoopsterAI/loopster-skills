@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # Read a Loopster error
@@ -51,7 +51,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
 | `daily_cogs_limit` | A daily safety limit, reset at midnight UTC. Wait; topping up does not lift it. |
 | `workspace_limit` | A limit of the workspace. Stop and tell the user. |
-| `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (Settings → Loopster API) or their own sign-in. |
+| `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (API, MCP & CLI → API keys) or their own sign-in. |
 | `spend_limit_raise_in_app` | A spend limit is raised or removed only in the Loopster app, by the user. Never raise one. |
 | `trial_limit`, `trial_expired`, `trial_records_used_up` | The trial's free records are used up, or the account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
 
@@ -88,7 +88,7 @@ All exit 3 unless the row says otherwise. Each goes back to the `loopster-setup`
 | `sign_in_timeout` | No answer from the browser within 5 minutes, or the short code expired (about 10 minutes). Start again; a device sign-in shows a new code. |
 | `credentials_file_open` | The saved credentials file can be read by other users, so it is not used. The user runs `chmod 600` on the file the message names, and replaces the keys in it if others could have read them. |
 | `credentials_not_writable` | The folder for saved credentials cannot be written (a read-only home, a sandbox), so no sign-in was started. Use LOOPSTER_API_KEY, which the user sets themselves (nothing is saved then), or the user sets XDG_CONFIG_HOME to a writable folder. |
-| `invalid_api_key` | The key is wrong or revoked. The user creates a new one under Settings → Loopster API. |
+| `invalid_api_key` | The key is wrong or revoked. The user creates a new one under API, MCP & CLI → API keys. |
 | `key_expired` | The key passed its end date. The user creates a new one. |
 | `oauth_failed` | Read the code before the exit: exit 3 when the browser or the code check failed after the user acted (sign in again); exit 1 when the sign-in server answered wrongly (try later, or use a key). |
 | `oauth_unavailable` | Exit 1: this server offers no such sign-in. Use the other kind of sign-in, or a key. |

@@ -56,14 +56,18 @@ Check `companyIndustry` and `companyCountry` values against the live options fir
 
 ## Unpacking the person record (saved search tables)
 
-A table created from a search holds a JSON `Person record` column; read its column id with `list_columns`. Add one Formula per field you need. The keys are snake_case:
+A table created from a people search has a plain `Company domain` column after `Company`: read its id with `list_columns` and map it straight into finders. A blank cell means the website is unknown, a shared site such as a Facebook page, or a short link: leave it blank, and use the company name or the LinkedIn URL for that row.
+
+For a field with no column of its own, use the JSON `Person record` column. Add one Formula per field you need. The keys are snake_case:
 
 ```json
-{"templateId": "formula", "header": "Company domain",
- "taskConfig": {"formula": {"expression": "(() => { try { return JSON.parse(@{<Person record id>}).company_domain || '' } catch (e) { return '' } })()"}}}
+{"templateId": "formula", "header": "Role started",
+ "taskConfig": {"formula": {"expression": "(() => { try { return JSON.parse(@{<Person record id>}).role_started_at || '' } catch (e) { return '' } })()"}}}
 ```
 
-Keys include `company_domain` and `role_started_at`. To see every key, read one row's `Person record` with `get_row` before adding more Formulas. Formulas run only when named: trigger them with `columnIds` and `maxCostUsd: 0`.
+To see every key, read one row's `Person record` with `get_row` before adding more Formulas. Formulas run only when named: trigger them with `columnIds` and `maxCostUsd: 0`.
+
+A people table made before the `Company domain` column existed doesn't have it, and running its search again doesn't add it. Only there, add a Formula for `company_domain`. The record keeps the original value, so it can be a shared site, a short link or a subdomain: check it before a finder runs on it.
 
 ## Reading results
 

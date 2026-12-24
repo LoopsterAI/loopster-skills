@@ -4,7 +4,7 @@ description: Build a qualified prospect list from plain English or the saved ICP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # Prospect list
@@ -68,7 +68,7 @@ Then look for a Function that already does a step below (company check, ICP tier
    - Use the `searchId` from the call that carried the exclusions and cap. If you change a filter, run the search again with the same exclusions and cap, and save the new `searchId`.
    - `create_table` with `type: "search"`, the `searchId`, a `limit` and the title. This is free.
    - A table made from a search starts with Auto-run on, so call `set_table_autoplay` with `false` before adding any column.
-   - The table has name, title, company and LinkedIn columns, plus a JSON `Person record` column. Unpack what you need (company domain, role start, seniority) with Formula columns; see `references/icp-to-filters.md`, "Unpacking the person record". The JSON keys are snake_case (`company_domain`, `role_started_at`).
+   - A people table has name, title, company, `Company domain` and LinkedIn columns, plus a JSON `Person record` column. Use `Company domain` as it is; a blank means the website is unknown, a shared site such as a Facebook page, or a short link. Unpack anything else you need (role start, seniority) with Formula columns; see `references/icp-to-filters.md`, "Unpacking the person record". The JSON keys are snake_case (`role_started_at`).
    - For a hand-curated list (merged searches, filtered samples), create a blank table with `autoplay: false` and use `insert_rows`.
 7. **Quality check on the saved table:**
    - A large search keeps filling in the background, so wait until the table's row total in `get_status` stops growing before you count; that total is the row count, so don't read the rows back or export the table just to count them. For the per-company cap, trust the import's `perCompany` report; only when it is missing, count with one `list_rows` that reads just the domain column (`pageSize` 500). Remove extras over the cap with `delete_rows` only after you tell the user how many rows go and that it cannot be undone (house rules, section 6), and keep a CSV of the rows first.

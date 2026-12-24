@@ -315,7 +315,11 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
   - Otherwise filter `list_column_templates` with `provider` (for example `hubspot`), which keeps the answer small.
   - If your tool saves a large answer to a file, query only the entries you need from it.
 - A cell can be `complete` and empty. Say "not found", not "failed".
-- **Blank inputs:** a column whose mentioned input is blank skips that row. `optionalMentions` (on `update_column`) lets a blank value through. Its entries are the text inside the column's own `@{...}` mentions, and each call replaces the whole list, so send every mention that may be blank each time (read `appliedFixes`). A column waits for the columns it reads, so if an upstream column is skipped, this one doesn't run. Keep chains flowing by giving upstream columns inputs that are never blank, for example a Formula that falls back to a placeholder.
+- **Blank inputs:** a column whose mentioned input is blank skips that row, uncharged. It makes no difference why the input is blank: its cell was left empty, or its own run condition skipped it. A lookup that finds no match is usually not blank: it stores an answer such as `{}` or `{"found":false}`, so the column that reads it runs and is charged.
+  - To run those rows anyway, at the usual price, list the mention in `optionalMentions` (on `update_column`). Its entries are the text inside the column's own `@{...}` mentions, and each call replaces the whole list, so send every mention that may be blank each time (read `appliedFixes`).
+  - Read `warnings` too: a write that lets a run condition skip a later column names that column and the entry to add. If the skip is meant to stop the later columns, leave them as they are.
+  - A Formula ignores `optionalMentions`. It runs and reads the blank, so give it a fallback: `firstNonEmpty(@{X}, 'none')`. Use a real placeholder, because `firstNonEmpty(@{X}, '')` returns null.
+  - An input the action can't run without, such as the email of an email check, still skips the row when it is one mention on its own.
 
 ## 10. Keep the results
 

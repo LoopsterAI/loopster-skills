@@ -4,7 +4,7 @@ description: Do the same Loopster work in fewer API requests. Every Loopster MCP
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # Fewer requests
@@ -13,10 +13,12 @@ Every Loopster MCP tool call is **one API request**, the same as the REST call b
 
 | Plan | Per minute | Per day | Calls that can start paid work, per minute |
 |---|---|---|---|
-| Launch | 500 | 5,000 (10,000 if the organization had a paid plan before November 13, 2026) | 60 |
-| Scale | 2,000 | 30,000 (50,000 if before November 13, 2026) | 240 |
-| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 30,000, and 30,000 in all for the whole trial | 240 |
-| Unlimited | 5,000 | 150,000, plus 150,000 for each API add-on block | 600 |
+| Growth | 500 | 5,000 | 60 |
+| Scale | 2,000 | 25,000, plus 50,000 for each API add-on block (up to 4) | 240 |
+| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 25,000, and 30,000 in all for the whole trial | 240 |
+| Enterprise | per agreement | per agreement | per agreement |
+
+A plan bought before Growth, Scale and Enterprise launched on December 24, 2026 keeps the figures it was sold with: Launch 5,000 a day (10,000 if the organization had a paid plan before November 13, 2026), Scale 30,000 (50,000 if before November 13, 2026), and Unlimited 5,000 a minute and 150,000 a day, plus 150,000 for each API add-on block. A trial started before December 24, 2026 has 30,000 a day. The plan keys stay `launch`, `scale` and `unlimited`.
 
 The workspace's own figures beat this table: a REST answer to a request that used part of a limit carries `X-RateLimit-Limit`, `-Remaining` and `-Scope`, and one that can start paid work also carries `X-RateLimit-Spend-Limit` and `-Spend-Remaining`; they are left off when the count could not be read. Slow down on the first 429.
 

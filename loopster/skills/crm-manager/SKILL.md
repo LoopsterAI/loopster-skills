@@ -4,7 +4,7 @@ description: A RevOps assistant for HubSpot, Salesforce or Attio data in Loopste
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # CRM manager
@@ -99,8 +99,8 @@ To look at a handful of records (up to about 25) with no write-back, and with th
 **Work email (paid, only where needed).**
 - Add one `run-function` column calling **Find work email · Loopster skill** (id in the context file, or `list_functions`; if it's missing, build it with the `contact-finder` skill). Map First name, Last name, Company domain and LinkedIn URL (optional).
 - Check the domain. The `Proposed work email` Formula returns the Function's `work_email` only when its domain equals the CRM company domain, and returns an empty string otherwise (a miss such as `{"found":false}` also counts as empty). List the mismatches as "needs review" in the review summary. Never propose an email at a previous employer's domain (`contact-finder`, "Domain guard").
-- Run it only for records that need it. Add a free Formula column `Needs work email` that always returns `yes` or `no`: yes when the CRM email is blank and the record has a name and a company domain. Mark every column the Formula reads optional (`optionalMentions`: CRM email, first name, last name, company domain), so a blank value still lets it run and it always returns `yes` or `no`.
-- Do not set a run condition on the work-email column. A column that reads a skipped column does not run (house rules, section 9), and `Proposed work email` reads this column on every row. Trigger it with `trigger_rows` on the `rowId`s where `Needs work email` is `yes`, and always name those `rowId`s. Never trigger this column without `rowIds`. Cells you don't trigger stay blank, and `optionalMentions` lets a blank through. After each batch, re-run `Proposed work email` (and `Write payload`, once it exists) on those rows with `force: true`.
+- Run it only for records that need it. Add a free Formula column `Needs work email` that always returns `yes` or `no`: yes when the CRM email is blank and the record has a name and a company domain. Any of the columns it reads can be blank, and a Formula ignores `optionalMentions`, so read each one (CRM email, first name, last name, company domain) with `firstNonEmpty(@{X}, 'none')` and treat `none` as blank.
+- Pick this column's rows yourself instead of setting a run condition, so the price you quote is for exactly the rows that run. Trigger it with `trigger_rows` on the `rowId`s where `Needs work email` is `yes`, and always name those `rowId`s. Never trigger this column without `rowIds`. Cells you don't trigger stay blank, so `Proposed work email` reads this column with `firstNonEmpty(@{X}, 'none')` and treats `none` as no email. After each batch, re-run `Proposed work email` (and `Write payload`, once it exists) on those rows with `force: true`.
 - On the work-email `run-function` column, mark the source column of the Function's optional input (LinkedIn URL) optional with `update_column` and `optionalMentions`.
 - Do not run this column yet. Price it, ask and run it in item 3 of "Proposed values and review" (1 row, then 10). Pick the 10 rows from those where `Needs work email` is `yes`, and include records with no LinkedIn URL (they must still run, not skip). If one comes back skipped, fix the optional mentions and re-run only that record: `trigger_rows` with its `rowId` and the work-email column in `columnIds`, and no `force`. Without `force`, a skipped cell runs again and the cells that already hold an answer are kept; `force: true` would bill them again. Then read `Proposed work email` (and `Write payload`, once it exists) on a row you did not trigger: both must complete. If they fail, add a `manual` column `Found work email`, write the parsed emails into it with `update_cells`, and point `Proposed work email` at that column.
 

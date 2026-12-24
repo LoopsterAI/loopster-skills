@@ -500,7 +500,11 @@ Never copy a Function's steps into table columns. Details, including the `run-fu
   - Otherwise filter `list_column_templates` with `provider` (for example `hubspot`), which keeps the answer small.
   - If your tool saves a large answer to a file, query only the entries you need from it.
 - A cell can be `complete` and empty. Say "not found", not "failed".
-- **Blank inputs:** a column whose mentioned input is blank skips that row. `optionalMentions` (on `update_column`) lets a blank value through. Its entries are the text inside the column's own `@{...}` mentions, and each call replaces the whole list, so send every mention that may be blank each time (read `appliedFixes`). A column waits for the columns it reads, so if an upstream column is skipped, this one doesn't run. Keep chains flowing by giving upstream columns inputs that are never blank, for example a Formula that falls back to a placeholder.
+- **Blank inputs:** a column whose mentioned input is blank skips that row, uncharged. It makes no difference why the input is blank: its cell was left empty, or its own run condition skipped it. A lookup that finds no match is usually not blank: it stores an answer such as `{}` or `{"found":false}`, so the column that reads it runs and is charged.
+  - To run those rows anyway, at the usual price, list the mention in `optionalMentions` (on `update_column`). Its entries are the text inside the column's own `@{...}` mentions, and each call replaces the whole list, so send every mention that may be blank each time (read `appliedFixes`).
+  - Read `warnings` too: a write that lets a run condition skip a later column names that column and the entry to add. If the skip is meant to stop the later columns, leave them as they are.
+  - A Formula ignores `optionalMentions`. It runs and reads the blank, so give it a fallback: `firstNonEmpty(@{X}, 'none')`. Use a real placeholder, because `firstNonEmpty(@{X}, '')` returns null.
+  - An input the action can't run without, such as the email of an email check, still skips the row when it is one mention on its own.
 
 ## 10. Keep the results
 
@@ -658,10 +662,11 @@ Real usage depends on your use case and settings, so always check the final cost
 | `list_functions` | Functions that are published and open to agents. Drafts don't appear here | No | `loopster functions list` (the same list) |
 | `get_function` | Any Function by id, draft included, with ids for inputs and steps | No | `loopster functions get` |
 | `create_function` | Empty draft, or `fromTable` from working columns | No | `loopster functions create` (`fromTable` goes in `--data`) |
+| `update_function` | Rename a Function or change its description, at once: no sandbox, no publish | No | `loopster functions update` with `--title`, `--description` |
 | `open_function_sandbox` | Open the editable copy | No | `loopster functions sandbox` |
 | `add_function_input`, `update_function_input`, `remove_function_input` | Inputs | No | `loopster functions add-input`, `loopster functions update-input`, `loopster functions delete-input` |
 | `add_function_step`, `update_function_step`, `delete_function_step` | Steps (AI, Formula, waterfall and provider actions) | No | `loopster functions add-step`, `loopster functions update-step` (both ask first: callers run the new steps), `loopster functions delete-step` |
-| `set_function_outputs` | What the Function returns | No | `loopster functions outputs` |
+| `set_function_outputs` | What the Function returns, a waterfall step's Found by and Verified columns included | No | `loopster functions outputs` |
 | `publish_function` | Dry run first, then live | No | `loopster functions publish` (`--dry-run` first; the live publish asks first) |
 | `set_function_agent_access` | Let agents list and run it | No | `loopster functions agent-access` with `on` (asks first) or `off` |
 | `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. Takes `dryRun` (prices, starts nothing) and `maxCostUsd` (a check on the estimate before the start) | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |
@@ -854,14 +859,18 @@ Check `companyIndustry` and `companyCountry` values against the live options fir
 
 ## Unpacking the person record (saved search tables)
 
-A table created from a search holds a JSON `Person record` column; read its column id with `list_columns`. Add one Formula per field you need. The keys are snake_case:
+A table created from a people search has a plain `Company domain` column after `Company`: read its id with `list_columns` and map it straight into finders. A blank cell means the website is unknown, a shared site such as a Facebook page, or a short link: leave it blank, and use the company name or the LinkedIn URL for that row.
+
+For a field with no column of its own, use the JSON `Person record` column. Add one Formula per field you need. The keys are snake_case:
 
 ```json
-{"templateId": "formula", "header": "Company domain",
- "taskConfig": {"formula": {"expression": "(() => { try { return JSON.parse(@{<Person record id>}).company_domain || '' } catch (e) { return '' } })()"}}}
+{"templateId": "formula", "header": "Role started",
+ "taskConfig": {"formula": {"expression": "(() => { try { return JSON.parse(@{<Person record id>}).role_started_at || '' } catch (e) { return '' } })()"}}}
 ```
 
-Keys include `company_domain` and `role_started_at`. To see every key, read one row's `Person record` with `get_row` before adding more Formulas. Formulas run only when named: trigger them with `columnIds` and `maxCostUsd: 0`.
+To see every key, read one row's `Person record` with `get_row` before adding more Formulas. Formulas run only when named: trigger them with `columnIds` and `maxCostUsd: 0`.
+
+A people table made before the `Company domain` column existed doesn't have it, and running its search again doesn't add it. Only there, add a Formula for `company_domain`. The record keeps the original value, so it can be a shared site, a short link or a subdomain: check it before a finder runs on it.
 
 ## Reading results
 
@@ -1752,8 +1761,8 @@ To look at a handful of records (up to about 25) with no write-back, and with th
 **Work email (paid, only where needed).**
 - Add one `run-function` column calling **Find work email · Loopster skill** (id in the context file, or `list_functions`; if it's missing, build it with the `contact-finder` skill). Map First name, Last name, Company domain and LinkedIn URL (optional).
 - Check the domain. The `Proposed work email` Formula returns the Function's `work_email` only when its domain equals the CRM company domain, and returns an empty string otherwise (a miss such as `{"found":false}` also counts as empty). List the mismatches as "needs review" in the review summary. Never propose an email at a previous employer's domain (`contact-finder`, "Domain guard").
-- Run it only for records that need it. Add a free Formula column `Needs work email` that always returns `yes` or `no`: yes when the CRM email is blank and the record has a name and a company domain. Mark every column the Formula reads optional (`optionalMentions`: CRM email, first name, last name, company domain), so a blank value still lets it run and it always returns `yes` or `no`.
-- Do not set a run condition on the work-email column. A column that reads a skipped column does not run (house rules, section 9), and `Proposed work email` reads this column on every row. Trigger it with `trigger_rows` on the `rowId`s where `Needs work email` is `yes`, and always name those `rowId`s. Never trigger this column without `rowIds`. Cells you don't trigger stay blank, and `optionalMentions` lets a blank through. After each batch, re-run `Proposed work email` (and `Write payload`, once it exists) on those rows with `force: true`.
+- Run it only for records that need it. Add a free Formula column `Needs work email` that always returns `yes` or `no`: yes when the CRM email is blank and the record has a name and a company domain. Any of the columns it reads can be blank, and a Formula ignores `optionalMentions`, so read each one (CRM email, first name, last name, company domain) with `firstNonEmpty(@{X}, 'none')` and treat `none` as blank.
+- Pick this column's rows yourself instead of setting a run condition, so the price you quote is for exactly the rows that run. Trigger it with `trigger_rows` on the `rowId`s where `Needs work email` is `yes`, and always name those `rowId`s. Never trigger this column without `rowIds`. Cells you don't trigger stay blank, so `Proposed work email` reads this column with `firstNonEmpty(@{X}, 'none')` and treats `none` as no email. After each batch, re-run `Proposed work email` (and `Write payload`, once it exists) on those rows with `force: true`.
 - On the work-email `run-function` column, mark the source column of the Function's optional input (LinkedIn URL) optional with `update_column` and `optionalMentions`.
 - Do not run this column yet. Price it, ask and run it in item 3 of "Proposed values and review" (1 row, then 10). Pick the 10 rows from those where `Needs work email` is `yes`, and include records with no LinkedIn URL (they must still run, not skip). If one comes back skipped, fix the optional mentions and re-run only that record: `trigger_rows` with its `rowId` and the work-email column in `columnIds`, and no `force`. Without `force`, a skipped cell runs again and the cells that already hold an answer are kept; `force: true` would bill them again. Then read `Proposed work email` (and `Write payload`, once it exists) on a row you did not trigger: both must complete. If they fail, add a `manual` column `Found work email`, write the parsed emails into it with `update_cells`, and point `Proposed work email` at that column.
 
@@ -2456,10 +2465,12 @@ Every Loopster MCP tool call is **one API request**, the same as the REST call b
 
 | Plan | Per minute | Per day | Calls that can start paid work, per minute |
 |---|---|---|---|
-| Launch | 500 | 5,000 (10,000 if the organization had a paid plan before November 13, 2026) | 60 |
-| Scale | 2,000 | 30,000 (50,000 if before November 13, 2026) | 240 |
-| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 30,000, and 30,000 in all for the whole trial | 240 |
-| Unlimited | 5,000 | 150,000, plus 150,000 for each API add-on block | 600 |
+| Growth | 500 | 5,000 | 60 |
+| Scale | 2,000 | 25,000, plus 50,000 for each API add-on block (up to 4) | 240 |
+| Free trial | 2,000, and no more than 5 a second (about 300 a minute) | 25,000, and 30,000 in all for the whole trial | 240 |
+| Enterprise | per agreement | per agreement | per agreement |
+
+A plan bought before Growth, Scale and Enterprise launched on December 24, 2026 keeps the figures it was sold with: Launch 5,000 a day (10,000 if the organization had a paid plan before November 13, 2026), Scale 30,000 (50,000 if before November 13, 2026), and Unlimited 5,000 a minute and 150,000 a day, plus 150,000 for each API add-on block. A trial started before December 24, 2026 has 30,000 a day. The plan keys stay `launch`, `scale` and `unlimited`.
 
 The workspace's own figures beat this table: a REST answer to a request that used part of a limit carries `X-RateLimit-Limit`, `-Remaining` and `-Scope`, and one that can start paid work also carries `X-RateLimit-Spend-Limit` and `-Spend-Remaining`; they are left off when the count could not be read. Slow down on the first 429.
 
@@ -2705,6 +2716,7 @@ Read these answers after each call.
 | Call | Key fields | Answer to read |
 |---|---|---|
 | `create_function` | `title`, `description` (or `fromTable`) | `function.id`; `published: false`, `agentAccess: false` |
+| `update_function` | `functionId`, and `title` or `description` (`null` clears it) | the new `function.title` and `function.description`; live at once, no sandbox or publish |
 | `open_function_sandbox` | `functionId` | `sandbox.opened: true`, `seededRows` |
 | `add_function_input` | `header`, `required` (always send it), `description` | `input.id` (a UUID); stored `header` |
 | `add_function_step` | `templateId`, `header`, and `taskConfig` or `aiConfig` | `column.id`, `dependencies`, `costEstimate.maxUsdPerRun`, `warnings`, `appliedFixes`, `childColumnsBuilt` (waterfalls) |
@@ -2732,7 +2744,7 @@ Read these answers after each call.
 - The output key is made from the step's name: "Why now" → `why_now`, "Work Email" → `work_email`.
 - Output values come back as text, except an output whose step is shaped as a number, which is a JSON number when it holds one. Parse JSON outputs yourself.
 - A `fromTable` Function keeps working after its source table goes to Trash.
-- Waterfall steps get a result column plus one column per step (`childColumnsBuilt`). Return the result column.
+- Waterfall steps get a result column plus one column per step (`childColumnsBuilt`). Return the result column. To also return who found the answer and whether it was verified, set `outputSuccessfulProvider` and `outputVerification` to `true` in the step's `taskConfig.waterfallEmail`, and add the ids of the Found by and Verified columns it builds. Their keys are `found_by` and `verified`; a second waterfall's get `_2`, by column order, so compare the dry run's `contract.outputColumns` with what callers read today. Verified is refused (400 `setting_not_available`) when the step's verification is off.
 
 <!-- function-builder/references/step-recipes.md -->
 # Step recipes
@@ -3205,10 +3217,10 @@ Use exact settings from `references/router-columns.md`.
    2. `Personal email`: a Formula; `yes` for gmail.com, outlook.com and similar.
    3. `Company profile`: `loopster-data-enrich-company` on `Domain` (free).
    4. `LinkedIn lookup`: `loopster-data-email-to-linkedin` on the email (free). It adds the profile link to the brief and the CRM record.
-   5. `ICP fit`: an AI column returning `{"tier","reason"}` with the ICP context (`references/router-columns.md`, section 5). Use an AI column, because it can move into the Function and `score-prospect` can't. Don't give it a run condition yet: `Tier` reads this column, and a column that reads a skipped column does not run (house rules, section 9). You add the condition in step 7, inside the Function.
-   6. `Tier`: a Formula combining fit and personal email (`references/router-columns.md`, section 6). A personal email caps the tier at C. Set `optionalMentions` for `ICP fit` on `Tier`. If `ICP fit` is `none`, empty or can't be read, the Formula gives `review`, so no lead is dropped. After step 7, this relies on the `icp_fit` pull-out returning `none` (`references/router-columns.md`, section 10).
+   5. `ICP fit`: an AI column returning `{"tier","reason"}` with the ICP context (`references/router-columns.md`, section 5). Use an AI column, because it can move into the Function and `score-prospect` can't. Leave it without a run condition while you test; you add one for personal emails in step 7, just before you build the Function.
+   6. `Tier`: a Formula combining fit and personal email (`references/router-columns.md`, section 6). A personal email caps the tier at C. It reads `ICP fit` with `firstNonEmpty(@{ICP fit}, 'none')`, because a Formula ignores `optionalMentions`. If `ICP fit` is blank, skipped or can't be read, the Formula gives `review`, so no lead is dropped.
    7. `Route to`: a Formula giving the Slack channel id: the hot channel for A and B, and the review channel for `review`. It is never blank: the review channel is the fallback, and the `Alert` run condition keeps C leads out of Slack (section 7). For owners by region or size, map those fields to channels in the same Formula. True round robin needs a counter, so use one channel per team instead.
-   8. `Brief`: an AI column that writes 3 lines (who, company facts, why they matter), plus a 2-sentence reply draft in the house voice. Give it a run condition so it runs only for A, B and `review`: C leads are never alerted, so they don't need a brief (section 8). Set `optionalMentions` for `ICP fit` on `Brief` too.
+   8. `Brief`: an AI column that writes 3 lines (who, company facts, why they matter), plus a 2-sentence reply draft in the house voice. Give it a run condition so it runs only for A, B and `review`: C leads are never alerted, so they don't need a brief (section 8). Set `optionalMentions` for `ICP fit` on `Brief`.
    9. Destination columns:
        - `Alert`: `slack-send-message`, with `channel_id` set to `@{Route to}` and text set to `@{Brief}`. Give it a run condition for A, B and `review` only (section 9);
        - `CRM`: for Salesforce, `salesforce-upsert-object`. For HubSpot, `hubspot-find-object` looks the contact up by email, then `hubspot-update-object` updates the found record. This only updates contacts that already exist, so a new lead is not added. Say that to the user. To add new contacts, test `hubspot-create-object` with `objectType: "contacts"` on the made-up lead in a test portal first;
@@ -3293,9 +3305,10 @@ How the sections fit together:
 On a webhook table with "create columns from keys" on, the first payload creates the input columns. Their ids equal the field names (`Email`, `Name`, `Company`, `Website`, `Message`). Read the real ids with `list_columns`.
 
 **Optional inputs:**
-- A form field that can be blank (Name, Message, Website) must be listed in `optionalMentions` (`update_column`), or the column skips that row.
-- `optionalMentions` covers a blank **value**. It does not cover an upstream column that was **skipped**: a column reading a skipped column does not run.
-- So keep every enrichment in the chain running: give it an input that is never blank. The Domain formula below uses a placeholder for personal emails instead of a blank.
+- A form field that can be blank (Name, Message, Website) must be listed in the `optionalMentions` (`update_column`) of each AI or enrichment column that reads it, or that column skips the row.
+- `optionalMentions` covers a blank value and a skipped column alike: the column runs and reads either one as blank.
+- A Formula ignores `optionalMentions`. Read a column that can be blank or skipped with `firstNonEmpty(@{X}, 'none')`, always with a real placeholder.
+- A lookup needs its own input to run. The Domain formula below gives personal emails a placeholder instead of a blank, so the lookup answers `found: false` instead of skipping.
 - In the Function, an input that can be blank is not required (`optionalInputColumnIds` when you build it from the table). Test the Function with a blank Name, a blank Message and a gmail lead.
 - If `Qualify` is skipped for a blank `Name` or `Message`, map that input from a Formula column that returns `(none)` when the field is blank (house rules, section 9).
 
@@ -3339,7 +3352,7 @@ Always send the placeholder, never the raw personal domain, to the company looku
 
 Optional: if the brief should carry the person's title and company, add two columns after `LinkedIn lookup`.
 
-1. `LinkedIn URL`: a Formula that reads the URL out of the `LinkedIn lookup` cell and returns `not found` when there is none, so the next column never gets a blank. Read one `LinkedIn lookup` cell first to see the url field name. Use one field reference in the expression: `String(@{ref:v1:<data>} || 'not found')`. `<data>` is the base64url (no `=` padding) of `{"columnId":"<LinkedIn lookup column id>","source":"value","path":["<url field name seen in the cell>"]}`, with those keys in that order and no spaces. Set `optionalMentions` on this Formula.
+1. `LinkedIn URL`: a Formula that reads the URL out of the `LinkedIn lookup` cell and returns `not found` when there is none, so the next column never gets a blank. Read one `LinkedIn lookup` cell first to see the url field name. Use one field reference in the expression: `String(firstNonEmpty(@{ref:v1:<data>}, 'not found'))`. `<data>` is the base64url (no `=` padding) of `{"columnId":"<LinkedIn lookup column id>","source":"value","path":["<url field name seen in the cell>"]}`, with those keys in that order and no spaces.
 2. `Person profile`: `loopster-data-enrich-person` with `linkedin_url` set to `@{<LinkedIn URL id>}` (a plain column mention, not a field reference).
 
 Test both on the gmail lead, where nothing is found. `Person profile` must come back `{"found":false}`, not skipped. If it is skipped, leave it out of the brief.
@@ -3357,7 +3370,7 @@ An AI column that returns a tier and a reason. It can become a Function step; re
 
 Then call `update_column` with `optionalMentions: ["Name", "Message", "<Company profile id>"]`.
 
-A personal-email lead always ends at tier C, so the paid step has nothing to add for it. Don't give the column a run condition yet: `Tier` reads this column, and a column that reads a skipped column does not run (house rules, section 9). In step 7, just before `create_function` (section 10), set this run condition. It comes along into the Function, where the table reads the `Qualify` cell, which always completes:
+A personal-email lead always ends at tier C, so the paid step has nothing to add for it. Leave the column without a run condition while you test, so you also see how the prompt scores a personal email. In step 7, just before `create_function` (section 10), set the run condition below. It comes along into the Function. The columns after it still run on the rows it skips: `Tier` reads the missing fit as `none`, and `Brief` lists it in `optionalMentions`.
 
 ```json
 {"runCondition": {"enabled": true, "description": "Only for work emails",
@@ -3371,16 +3384,16 @@ A personal-email lead always ends at tier C, so the paid step has nothing to add
 
 ## 6. Tier (free)
 
-Reads the `tier` field of the AI answer. A personal email still caps the tier at C. If the fit is `none`, empty or can't be read, the tier is `review`, so the lead is routed to a person instead of dropped. After section 10 this holds only because the `icp_fit` pull-out returns `none`, never blank.
+Reads the `tier` field of the AI answer. A personal email still caps the tier at C. If the fit is missing or can't be read, the tier is `review`, so the lead is routed to a person instead of dropped.
 
 ```json
 {"templateId": "formula", "header": "Tier",
- "taskConfig": {"formula": {"expression": "(() => { let f = @{<ICP fit id>}; try { f = JSON.parse(f); } catch (e) { f = null; } if (String(@{<Personal email id>}) === 'yes') return 'C'; return f && ['A', 'B', 'C'].includes(f.tier) ? f.tier : 'review'; })()"}}}
+ "taskConfig": {"formula": {"expression": "(() => { let f = firstNonEmpty(@{<ICP fit id>}, 'none'); try { f = JSON.parse(f); } catch (e) { f = null; } if (String(@{<Personal email id>}) === 'yes') return 'C'; return f && ['A', 'B', 'C'].includes(f.tier) ? f.tier : 'review'; })()"}}}
 ```
 
 `none` can't be parsed, so the lead reads as `review`, unless it is a personal email, which gives C.
 
-Then call `update_column` on `Tier` with `optionalMentions: ["<ICP fit id>"]`. A blank fit would otherwise skip `Tier` itself, so it would never read `review`, and `Route to`, `Brief` and `Alert` would skip too. After section 10, `<ICP fit id>` is the pull-out Formula column, which returns `none` for a skipped or empty fit, so it is never blank.
+`firstNonEmpty` turns a blank or skipped fit into `none`. Don't set `optionalMentions` on `Tier`: a Formula ignores it. After section 10, `<ICP fit id>` is the pull-out Formula column, which returns `none` for a skipped or empty fit itself; keep `firstNonEmpty` all the same.
 
 Tier and Route to stay table Formulas on purpose: they are the rules you tune in week one, and a Formula edit is free.
 
@@ -3395,7 +3408,7 @@ Tier and Route to stay table Formulas on purpose: they are the rules you tune in
 
 ## 8. Brief (AI, priced by use)
 
-Prompt: see the configuration below. Then call `update_column` with `optionalMentions: ["Name", "Message", "<Company profile id>", "<ICP fit id>"]`. The fit can be blank on the `review` path, and a blank mention would skip `Brief`, then `Alert`. `Brief` reads `ICP fit: none` for a review lead and still runs. Test that path as in section 10.
+Prompt: see the configuration below. Then call `update_column` with `optionalMentions: ["Name", "Message", "<Company profile id>", "<ICP fit id>"]`. The fit can be blank on the `review` path, and a blank mention that is not on the list would skip `Brief`, then `Alert`. For a review lead, `Brief` reads the fit as not provided (as `none` after section 10) and still runs. Test that path as in section 10.
 
 The Brief starts as a table AI column; section 10, last bullet, turns it into a Function. After section 10, its `Company profile` and `ICP fit` lines read the columns that pull those fields out of the `Qualify` cell. Read the cost again with the AI fit.
 
@@ -3459,7 +3472,7 @@ Test each one on the made-up lead in a test channel or test record before switch
 **Reusing a Function.**
 - If `Qualify lead · Loopster skill` exists, skip the build: add its `run-function` column below and check the input ids and output keys with `get_function`. Price it before any run (see Cost below), run 1 made-up lead, then the rest.
 - If a scoring Function fits instead, add its `run-function` column in place of `ICP fit`. Map its inputs from the columns you have (for example the fields of `Company profile`). Pull its output into a column with a Formula that parses twice and falls back to a placeholder, and change the `Tier` Formula to read its tier values. Price it, run 1 made-up lead, then the rest, and check the tier and route.
-- Don't give that column the personal-email run condition: the pull-out Formula and `Tier` read it, and a column that reads a skipped column does not run (house rules, section 9). A gmail lead then pays for the scoring step unless the Function skips personal emails itself, so tell the user.
+- Give that column the personal-email run condition (section 5) unless the Function skips personal emails itself, so a gmail lead doesn't pay for the scoring step. The pull-out Formula falls back to its placeholder and `Tier` answers C for a personal email, so both still run on the rows it skips.
 
 Turn sections 1 to 5 into one Function, so every lead and every future form shares the same logic. Each check below must pass before you wire the table. If one fails, keep the five columns, tell the user which check failed, and do not delete them.
 
@@ -3500,9 +3513,9 @@ For `icp_fit` only, return `none` instead of a blank when the Function gave no v
  "taskConfig": {"formula": {"expression": "(() => { let c = @{<Qualify id>}; try { c = JSON.parse(c); } catch (e) { c = {}; } let v = c ? c['icp_fit'] : ''; try { v = JSON.parse(v); } catch (e) {} return v === undefined || v === null || v === '' ? 'none' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); })()"}}}
 ```
 
-- `icp_fit` comes out as `none` when the Function skipped or gave nothing, so `Tier`, `Brief` and `Alert` still run. A blank cell would skip them, and `optionalMentions` does not help when the column before it was skipped.
+- `icp_fit` comes out as `none` when the Function skipped or gave nothing, so `Tier` and `Brief` read a plain word instead of a blank.
 - Check each new column against what the original column held on the same made-up lead.
-- Point `Tier`, `Route to` and `Brief` at the new columns, and set `optionalMentions` on `Tier` and `Brief`. Each call replaces the whole list, so send the full list: for `Tier`, the new `icp fit` column id; for `Brief`, `Name`, `Message`, the company-profile pull-out id and the new `icp fit` column id. Run the made-up leads again and check the tier and route match the first test.
+- Point `Tier`, `Route to` and `Brief` at the new columns. In `Tier`, keep `firstNonEmpty` around the new `icp fit` column. On `Brief`, set `optionalMentions` again; each call replaces the whole list, so send all of it: `Name`, `Message`, the company-profile pull-out id and the new `icp fit` column id. Run the made-up leads again and check the tier and route match the first test.
 - Test the gmail and `review` paths:
   - (a) On the gmail lead, check that the `icp fit` pull-out reads `none`, `Tier` reads C and `Brief` is skipped.
   - (b) For `review`, take one made-up work-email lead (Auto-run off) and write `none` into its `icp fit` pull-out cell with `update_cells`. Point `Route to` at a test channel and get a yes first, because `Alert` sends. Price the re-run, since `Brief` is paid. Then call `trigger_rows` with that row's id, `columnIds: ["Tier", "Route to", "Brief", "Alert"]` and `force: true`. Check that `Tier` reads `review`, `Brief` has text and `Alert` posts to the test channel. If you kept the columns, do the same on the `ICP fit` cell.
@@ -3710,7 +3723,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
 | `daily_cogs_limit` | A daily safety limit, reset at midnight UTC. Wait; topping up does not lift it. |
 | `workspace_limit` | A limit of the workspace. Stop and tell the user. |
-| `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (Settings → Loopster API) or their own sign-in. |
+| `spend_not_allowed` | This key was made with spending turned off: it can read and price, not spend. Tell the user; spending needs another key (API, MCP & CLI → API keys) or their own sign-in. |
 | `spend_limit_raise_in_app` | A spend limit is raised or removed only in the Loopster app, by the user. Never raise one. |
 | `trial_limit`, `trial_expired`, `trial_records_used_up` | The trial's free records are used up, or the account is locked until a plan is chosen in the Loopster app. The user acts there; retrying will not help. |
 
@@ -3747,7 +3760,7 @@ All exit 3 unless the row says otherwise. Each goes back to the `loopster-setup`
 | `sign_in_timeout` | No answer from the browser within 5 minutes, or the short code expired (about 10 minutes). Start again; a device sign-in shows a new code. |
 | `credentials_file_open` | The saved credentials file can be read by other users, so it is not used. The user runs `chmod 600` on the file the message names, and replaces the keys in it if others could have read them. |
 | `credentials_not_writable` | The folder for saved credentials cannot be written (a read-only home, a sandbox), so no sign-in was started. Use LOOPSTER_API_KEY, which the user sets themselves (nothing is saved then), or the user sets XDG_CONFIG_HOME to a writable folder. |
-| `invalid_api_key` | The key is wrong or revoked. The user creates a new one under Settings → Loopster API. |
+| `invalid_api_key` | The key is wrong or revoked. The user creates a new one under API, MCP & CLI → API keys. |
 | `key_expired` | The key passed its end date. The user creates a new one. |
 | `oauth_failed` | Read the code before the exit: exit 3 when the browser or the code check failed after the user acted (sign in again); exit 1 when the sign-in server answered wrongly (try later, or use a key). |
 | `oauth_unavailable` | Exit 1: this server offers no such sign-in. Use the other kind of sign-in, or a key. |
@@ -4012,7 +4025,7 @@ Find the tool the user is in, and follow its section in `references/connect-by-t
 
 OAuth sign-in connects the workspace chosen in the browser. To work in another workspace, sign in again and pick it.
 
-**API key instead of sign-in** (servers, CI, tools without a browser): the user creates a key in Loopster under **Settings → Loopster API**. Use the **Editor** role to build and run; **Member** can only read. Never ask the user to paste a key into the chat. Have them put it in an environment variable or the tool's secret settings.
+**API key instead of sign-in** (servers, CI, tools without a browser): the user creates a key in Loopster under **API, MCP & CLI → API keys**. Use the **Editor** role to build and run; **Viewer** can only read. Never ask the user to paste a key into the chat. Have them put it in an environment variable or the tool's secret settings.
 
 After connecting, some tools need a restart before the new tools appear. Then call `get_wallet` again.
 
@@ -4020,7 +4033,7 @@ After connecting, some tools need a restart before the new tools appear. Then ca
 
 Never print, echo or log a key, never write one into a file you create, never put one on the command line (`--token` shows it in the process list), and never ask the user to paste one into the chat. Pick one way:
 
-**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from Settings → Loopster API (Editor to build and run; Member reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. A key in the environment goes to production. When LOOPSTER_API_URL names another address, every command exits 2 (`api_url_unconfirmed`) until `--api-url` names that address on the command line: pass it only after the user said it is the one they mean.
+**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from API, MCP & CLI → API keys (Editor to build and run; Viewer reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. A key in the environment goes to production. When LOOPSTER_API_URL names another address, every command exits 2 (`api_url_unconfirmed`) until `--api-url` names that address on the command line: pass it only after the user said it is the one they mean.
 
 **Save a key for later runs,** read from stdin, once LOOPSTER_API_KEY is set (or the user types it at the hidden prompt, in their own terminal):
 
@@ -4058,7 +4071,7 @@ Anyone in the workspace can approve a browser or code sign-in, and the command l
 
 **Profiles.** `--profile <name>` (or LOOPSTER_PROFILE) keeps several sign-ins, one per workspace or API.
 
-**Signing out.** `loopster logout` forgets the sign-in here. A browser or code sign-in is also ended on the server when the server answers (`revoked: true`). When it does not answer, or the sign-in was saved by an older build, it is only forgotten (`revoked: false`, with a note): the user ends it in Loopster, under Settings → Loopster API → Connected agents. A saved key is only forgotten: the user revokes it under Settings → Loopster API.
+**Signing out.** `loopster logout` forgets the sign-in here. A browser or code sign-in is also ended on the server when the server answers (`revoked: true`). When it does not answer, or the sign-in was saved by an older build, it is only forgotten (`revoked: false`, with a note): the user ends it in Loopster, under API, MCP & CLI → Connect → Connected agents. A saved key is only forgotten: the user revokes it under API, MCP & CLI → API keys.
 
 Then run `loopster whoami` again, and go to Step 3.
 
@@ -4122,7 +4135,7 @@ Once a play has run, the command line's commands for each job are in its own ski
 ## If something goes wrong
 
 - **The browser sign-in never opens:** copy the sign-in link the tool prints and open it by hand. In a remote or headless environment, use an API key instead.
-- **403 "Invalid API key":** the key is wrong or was revoked. Create a new one under **Settings → Loopster API**.
+- **403 "Invalid API key":** the key is wrong or was revoked. Create a new one under **API, MCP & CLI → API keys**.
 - **401 with `key_expired`:** the key passed its end date. Create a new one.
 - **The wrong workspace's data shows up:** sign in again and pick the right workspace, or use that workspace's key.
 - **Tools still missing after connecting:** restart the AI tool, then check its MCP list shows `loopster` as connected.
@@ -4213,7 +4226,7 @@ Point the client at `https://app.loopster.ai/api/mcp` as a remote HTTP (streamab
 - **Editor:** read, write, run and delete (deleted tables and workbooks go to Trash). Use this for the plays.
 - **Admin:** everything a key can do, including tightening the spend limit.
 
-Keys are created and revoked in Loopster under **Settings → Loopster API**, never through the API.
+Keys are created and revoked in Loopster under **API, MCP & CLI → API keys**, never through the API.
 
 ## market-size
 
@@ -4295,7 +4308,7 @@ Add these checks as columns on the list table (settings in `references/preflight
    - **Rows with no email:** use the `Find work email · Loopster skill` Function (see `contact-finder`), called from one `run-function` column on the list table.
      - If the Function doesn't exist yet, build it with the `contact-finder` skill.
      - Map its inputs (`get_function` lists them).
-     - Don't set a run condition on this column. The `Work email` Formula below reads it for every row, and a column that reads a skipped column does not run (house rules, section 9). Trigger it with `trigger_rows` on the `rowId`s that have no email and aren't held back by checks 1 to 3, and price those same `rowId`s from the Function: `get_function` `costEstimate.maxUsdPerRun` × the number of rows. Rows you leave alone stay blank. In `update_column`, mark this column optional on the `Work email` Formula (`optionalMentions`), so a blank cell still lets the Formula run and count as no email. On your 1-row test, also check a row you did not trigger: `Work email` must return that row's own email, and the email check must complete on it. If either one skips or fails, stop and tell the user.
+     - Pick this column's rows yourself instead of setting a run condition, so the price you quote is for exactly the rows that run. Trigger it with `trigger_rows` on the `rowId`s that have no email and aren't held back by checks 1 to 3, and price those same `rowId`s from the Function: `get_function` `costEstimate.maxUsdPerRun` × the number of rows. Rows you leave alone stay blank. A Formula ignores `optionalMentions`, so the `Work email` Formula below reads this column with `firstNonEmpty(@{X}, 'none')` and counts `none` as no email. On your 1-row test, also check a row you did not trigger: `Work email` must return that row's own email, and the email check must complete on it. If either one skips or fails, stop and tell the user.
      - This column is paid. Price it from the Function: `get_function` `costEstimate.maxUsdPerRun` × the rows. Use this figure for the quote and the big-spend check. Ask (end the message with the pricing sentence), run 1 row, then 10, and read `get_wallet` `consumedUsd` before and after each step. Quote the rest from the real cost of the 10. Count the whole launch, not this column alone: the email finding for every row with no email, the email check, the first lines and the buyer review (Step 2; use 4 times the pre-run estimate for any AI step you have not measured yet). If it is likely over the big-spend limit in house rules section 4c (or the "Ask above" amount in `loopster-context.md`), ask with the 4c wording before the rest, and say plainly that you will control spend with the 1, 10, then 100 steps and wallet reads. Then run the rest 100 `rowId`s at a time. Read `get_wallet` `consumedUsd` after each batch, and stop and ask if a batch costs more than 1.5 times its share of the quote.
      - Don't rebuild the Function's steps as columns.
    - Pull the found email out of the cell (a Formula that parses it, or a field reference with `path`; read the output key with `get_function`). Combine it with the email already on the row in one `Work email` Formula, and point the check column at that. Read the cell on your 1-row test and write the Formula so that both a blank and a `found: false` result count as no email. Only a parsed email address goes into `Work email`. Give the check column a run condition with `update_column`, for example `String(@{<Work email id>}).includes('@')`, so it never runs on a blank, and do not rely on a blank `Work email` to skip it.
@@ -4582,7 +4595,7 @@ Then look for a Function that already does a step below (company check, ICP tier
    - Use the `searchId` from the call that carried the exclusions and cap. If you change a filter, run the search again with the same exclusions and cap, and save the new `searchId`.
    - `create_table` with `type: "search"`, the `searchId`, a `limit` and the title. This is free.
    - A table made from a search starts with Auto-run on, so call `set_table_autoplay` with `false` before adding any column.
-   - The table has name, title, company and LinkedIn columns, plus a JSON `Person record` column. Unpack what you need (company domain, role start, seniority) with Formula columns; see `references/icp-to-filters.md`, "Unpacking the person record". The JSON keys are snake_case (`company_domain`, `role_started_at`).
+   - A people table has name, title, company, `Company domain` and LinkedIn columns, plus a JSON `Person record` column. Use `Company domain` as it is; a blank means the website is unknown, a shared site such as a Facebook page, or a short link. Unpack anything else you need (role start, seniority) with Formula columns; see `references/icp-to-filters.md`, "Unpacking the person record". The JSON keys are snake_case (`role_started_at`).
    - For a hand-curated list (merged searches, filtered samples), create a blank table with `autoplay: false` and use `insert_rows`.
 7. **Quality check on the saved table:**
    - A large search keeps filling in the background, so wait until the table's row total in `get_status` stops growing before you count; that total is the row count, so don't read the rows back or export the table just to count them. For the per-company cap, trust the import's `perCompany` report; only when it is missing, count with one `list_rows` that reads just the domain column (`pageSize` 500). Remove extras over the cap with `delete_rows` only after you tell the user how many rows go and that it cannot be undone (house rules, section 6), and keep a CSV of the rows first.

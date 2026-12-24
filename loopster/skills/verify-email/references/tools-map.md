@@ -108,10 +108,11 @@ Real usage depends on your use case and settings, so always check the final cost
 | `list_functions` | Functions that are published and open to agents. Drafts don't appear here | No | `loopster functions list` (the same list) |
 | `get_function` | Any Function by id, draft included, with ids for inputs and steps | No | `loopster functions get` |
 | `create_function` | Empty draft, or `fromTable` from working columns | No | `loopster functions create` (`fromTable` goes in `--data`) |
+| `update_function` | Rename a Function or change its description, at once: no sandbox, no publish | No | `loopster functions update` with `--title`, `--description` |
 | `open_function_sandbox` | Open the editable copy | No | `loopster functions sandbox` |
 | `add_function_input`, `update_function_input`, `remove_function_input` | Inputs | No | `loopster functions add-input`, `loopster functions update-input`, `loopster functions delete-input` |
 | `add_function_step`, `update_function_step`, `delete_function_step` | Steps (AI, Formula, waterfall and provider actions) | No | `loopster functions add-step`, `loopster functions update-step` (both ask first: callers run the new steps), `loopster functions delete-step` |
-| `set_function_outputs` | What the Function returns | No | `loopster functions outputs` |
+| `set_function_outputs` | What the Function returns, a waterfall step's Found by and Verified columns included | No | `loopster functions outputs` |
 | `publish_function` | Dry run first, then live | No | `loopster functions publish` (`--dry-run` first; the live publish asks first) |
 | `set_function_agent_access` | Let agents list and run it | No | `loopster functions agent-access` with `on` (asks first) or `off` |
 | `run_function`, `get_function_run` | Run on 1 to 1,000 inputs, keyed by input id; read each input's outputs. Takes `dryRun` (prices, starts nothing) and `maxCostUsd` (a check on the estimate before the start) | Yes | `loopster functions run` (priced first, takes `--max-cost`: house rules, section 4d), `loopster functions get-run` |

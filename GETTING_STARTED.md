@@ -68,7 +68,7 @@ The npm package carries skills in its `skills/` folder too: use the plugin's ski
 - **Cursor and Claude:** sign in from the MCP or connector settings.
 - **The `loopster` command line:** run the `loopster-setup` skill and say "sign the loopster CLI in". It signs in with a browser, a short code on a machine without one, or an API key the user puts in the environment as LOOPSTER_API_KEY.
 
-No browser available (servers, CI)? The user creates an API key in Loopster under **Settings → Loopster API** (Editor role) and stores it as a secret. Send it as `Authorization: Bearer …`. Never paste a key into the chat.
+No browser available (servers, CI)? The user creates an API key in Loopster under **API, MCP & CLI → API keys** (Editor role) and stores it as a secret. Send it as `Authorization: Bearer …`. Never paste a key into the chat.
 
 ## 3. Run the setup skill
 

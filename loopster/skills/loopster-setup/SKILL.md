@@ -4,7 +4,7 @@ description: Connect Loopster to Claude Code, Codex, Cursor, Claude Desktop or a
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.64"
+  version: "0.80.66"
 ---
 
 # Set up Loopster
@@ -47,7 +47,7 @@ Find the tool the user is in, and follow its section in `references/connect-by-t
 
 OAuth sign-in connects the workspace chosen in the browser. To work in another workspace, sign in again and pick it.
 
-**API key instead of sign-in** (servers, CI, tools without a browser): the user creates a key in Loopster under **Settings → Loopster API**. Use the **Editor** role to build and run; **Member** can only read. Never ask the user to paste a key into the chat. Have them put it in an environment variable or the tool's secret settings.
+**API key instead of sign-in** (servers, CI, tools without a browser): the user creates a key in Loopster under **API, MCP & CLI → API keys**. Use the **Editor** role to build and run; **Viewer** can only read. Never ask the user to paste a key into the chat. Have them put it in an environment variable or the tool's secret settings.
 
 After connecting, some tools need a restart before the new tools appear. Then call `get_wallet` again.
 
@@ -55,7 +55,7 @@ After connecting, some tools need a restart before the new tools appear. Then ca
 
 Never print, echo or log a key, never write one into a file you create, never put one on the command line (`--token` shows it in the process list), and never ask the user to paste one into the chat. Pick one way:
 
-**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from Settings → Loopster API (Editor to build and run; Member reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. A key in the environment goes to production. When LOOPSTER_API_URL names another address, every command exits 2 (`api_url_unconfirmed`) until `--api-url` names that address on the command line: pass it only after the user said it is the one they mean.
+**A key in the environment** (scripts, CI, a server): the user sets the environment variable LOOPSTER_API_KEY themselves, in their shell profile or the tool's secret settings, with a key from API, MCP & CLI → API keys (Editor to build and run; Viewer reads). It is read on every command and never saved. An agent started from an app may not see the user's shell variables, so `loopster whoami` exiting 0 is the only proof it works. A key in the environment goes to production. When LOOPSTER_API_URL names another address, every command exits 2 (`api_url_unconfirmed`) until `--api-url` names that address on the command line: pass it only after the user said it is the one they mean.
 
 **Save a key for later runs,** read from stdin, once LOOPSTER_API_KEY is set (or the user types it at the hidden prompt, in their own terminal):
 
@@ -93,7 +93,7 @@ Anyone in the workspace can approve a browser or code sign-in, and the command l
 
 **Profiles.** `--profile <name>` (or LOOPSTER_PROFILE) keeps several sign-ins, one per workspace or API.
 
-**Signing out.** `loopster logout` forgets the sign-in here. A browser or code sign-in is also ended on the server when the server answers (`revoked: true`). When it does not answer, or the sign-in was saved by an older build, it is only forgotten (`revoked: false`, with a note): the user ends it in Loopster, under Settings → Loopster API → Connected agents. A saved key is only forgotten: the user revokes it under Settings → Loopster API.
+**Signing out.** `loopster logout` forgets the sign-in here. A browser or code sign-in is also ended on the server when the server answers (`revoked: true`). When it does not answer, or the sign-in was saved by an older build, it is only forgotten (`revoked: false`, with a note): the user ends it in Loopster, under API, MCP & CLI → Connect → Connected agents. A saved key is only forgotten: the user revokes it under API, MCP & CLI → API keys.
 
 Then run `loopster whoami` again, and go to Step 3.
 
@@ -157,7 +157,7 @@ Once a play has run, the command line's commands for each job are in its own ski
 ## If something goes wrong
 
 - **The browser sign-in never opens:** copy the sign-in link the tool prints and open it by hand. In a remote or headless environment, use an API key instead.
-- **403 "Invalid API key":** the key is wrong or was revoked. Create a new one under **Settings → Loopster API**.
+- **403 "Invalid API key":** the key is wrong or was revoked. Create a new one under **API, MCP & CLI → API keys**.
 - **401 with `key_expired`:** the key passed its end date. Create a new one.
 - **The wrong workspace's data shows up:** sign in again and pick the right workspace, or use that workspace's key.
 - **Tools still missing after connecting:** restart the AI tool, then check its MCP list shows `loopster` as connected.

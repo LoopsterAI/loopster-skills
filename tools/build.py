@@ -68,6 +68,9 @@ _MAX_COST_ZERO_TRUTH = ("loopster run, jobs refresh and jobs add take --max-cost
                         "run.ts and jobs.ts spendFlags allowZero, LOOPSTR-6196)")
 _RERUN_FLAGS_TRUTH = ("a timed-out start re-runs with the flags its error names: --idempotency-key and the cap that was "
                       "sent (CLI, shared.ts keyed rerunFlags, LOOPSTR-6196)")
+_SKIPPED_INPUT_TRUTH = ("a column listed in optionalMentions runs over an input that is blank or that its run condition "
+                        "skipped; a Formula ignores the list and reads the blank, so it needs firstNonEmpty(@{X}, "
+                        "'none') (getEffectiveColumnDependencies, LOOPSTR-7355)")
 _DELETE_TABLE_TRUTH = ("delete_table needs an editor key and stops the table's queued work itself (MCP server, "
                        "delete_table, LOOPSTR-6133); a viewer key is refused with 403")
 # The old delete claims, in any wording. A table delete said in plain words ("Deleting a table needs an admin key").
@@ -135,6 +138,13 @@ FALSE_CLAIMS = [
     (r"(?i)\b(?:re-?run|run it again|resend)\b[^\n.]{0,80}?\bwith (?:the|its) printed key\b"
      r"(?![^\n]{0,80}?(?:--max-cost|\bcap\b|\bflags\b))",
      _RERUN_FLAGS_TRUTH),
+    # What a skipped column does to the ones that read it (LOOPSTR-7355): the skip passes on only while the input is
+    # required, whether it is blank or its run condition skipped it.
+    (r"(?i)\b(?:a |any )?columns? (?:that reads?|reading) a \*{0,2}skipped\*{0,2} column (?:does not|doesn't|never|won't) run\b"
+     r"|\bif an upstream column is skipped, this one (?:does not|doesn't) run\b"
+     r"|`?optionalMentions`?[^\n]{0,60}?\b(?:does not|doesn't) (?:help|cover)\b[^\n]{0,60}?\bskipped\b"
+     r"|\bIt does not cover an upstream column that was \*{0,2}skipped\b",
+     _SKIPPED_INPUT_TRUTH),
 ]
 # Published texts outside shared/ and loopster/skills/ that FALSE_CLAIMS also reads (the install line is in each).
 FALSE_CLAIM_DOCS = ("README.md", "GETTING_STARTED.md", "loopster/README.md")
