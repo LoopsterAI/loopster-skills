@@ -4,7 +4,7 @@ description: Turn a job someone repeats into a reusable Loopster Function, a one
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.66"
+  version: "0.80.70"
 ---
 
 # Function builder

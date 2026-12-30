@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.66"
+  version: "0.80.70"
 ---
 
 # Read a Loopster error
@@ -45,7 +45,7 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `cost_cap_exceeded` | The estimate is above the cap. Show the user the price in `details`; raise the cap (`maxCostUsd`, `--max-cost`) only after their yes to the new amount. |
 | `cost_cap_unpriced_columns`, `cost_cap_unpriced_steps` | A column or a step has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
 | `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
-| `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. Two answers from the API are different. `details.needs: ["confirmSends"]` means the run would send to more than one record: ask the user whether it may send, then run again with the same `--max-cost` and the flag `details.next` names. `details.needs: ["pausedRuns"]` means the item has Paused runs: no flag removes it yet, so `--yes` will not help; nothing changed, tell the user. |
+| `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. Two answers from the API are different. `details.needs: ["confirmSends"]` means the run would send to more than one record: ask the user whether it may send, then run again with the same `--max-cost` and the flag `details.next` names. `details.needs: ["pausedRuns"]` means the item has Paused runs: `--yes` will not help and nothing changed. Ask the user, stop those runs, then run the same command again. |
 | `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
 | `no_estimate` | There is no up-front price, so nothing started. On a command that takes `--max-cost`: ask, and pass `--max-cost` with `--allow-unpriced` only if the user agreed to a run with no up-front price. On a schedule or another command, no flag can approve it: tell the user. |
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |
@@ -62,7 +62,7 @@ Real usage depends on your use case and settings, so always check the final cost
 | Code | What to do |
 |---|---|
 | `wait_timeout` | The wait ran out (exit 5) and the work goes on. Check it by the id in `details` (`loopster runs get <run>`, or the job or export read the `loopster-import` and `loopster-export` skills give), then watch it again. Never start it again. |
-| `run_paused` | The run being followed is paused (exit 5). Nothing was lost, and it goes on when someone resumes it. Check it later by the id in `details`; never start it again. |
+| `run_paused` | The run being followed is paused (exit 5). Its finished steps are kept. A run Loopster paused goes on by itself when Loopster lifts the pause; one paused because its workflow was moved to Trash never does, even after a restore and a resumed trigger, and can only be stopped, in the Loopster app. Check it later by the id in `details`; never start it again. |
 | `timeout` | A request got no answer in time (exit 5). It may have been applied: check before anything is sent again, and resend a write with its printed key, `error.details.idempotencyKey`, and any cap the error names (`loopster run` and the Jobs runs name the exact flags in the hint; the other commands name the key). A run whose start timed out printed no run id: look for it in `loopster runs list`. |
 | `maintenance` | Loopster is down for maintenance (exit 5). Wait (`details.retryAfter` when it is given), then try again. |
 | `update_unavailable` | `loopster update` could not ask npm for the newest version (exit 5). Check the connection and try again; nothing was started. |
