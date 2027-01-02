@@ -4,7 +4,7 @@ description: Turn LinkedIn engagement and event attendance into qualified leads.
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.70"
+  version: "0.80.72"
 ---
 
 # Engager leads
@@ -53,12 +53,12 @@ Pick the source:
 These run on the professional-network provider (`professionalNetwork`), so they are table columns or capabilities, never Function steps. Use the two routes in Step 2: the capability (`run_capability`) if the provider is set up, else a scratch table `Engager sources · <date>` (`autoplay: false`) with a `Company URL` or `Profile URL` column and a column for `professional-company-posts` or `professional-person-posts` with `execution_mode: "managed"`. As a capability, it needs the user's own key or Loopster's account saved as that provider's default (ask first). Price the post pull (the `cost` in `list_capabilities`, or `estimate_trigger_cost` for a column, × the number of companies or people), ask with the pricing sentence, and send `maxCostUsd` and an `idempotencyKey`, as in Step 2.
 
 List prices from `list_capabilities` (read the live `cost` before you quote):
-- company posts: about $0.04 listed;
-- person posts: $0.006 at the default of 50 results (billed per page of 25 results);
-- one post's reactions or comments: about $0.04 listed at the default limit of 25 (billed per item returned);
+- company posts: $0.003 per page of up to 100 posts;
+- person posts: $0.003 for up to 100 posts;
+- one post's reactions or comments: $0.0015 per page of up to 100;
 - profiles: up to $0.003 per person.
 
-**Volume:** the reactions and comments columns take a `limit` setting (about 25 by default) and bill per item returned, so a higher `limit` pulls more people and costs more. Read the setting with `get_column_template` before raising it. Commenters are the warmest and say the most, so favour posts with comments. Set the expectation up front: 3 posts typically give 50 to 90 people before filtering.
+**Volume:** the reactions and comments columns take a `limit` setting (about 25 by default) and bill per page of up to 100, so raising `limit` to 100 pulls more people at the same price; each further 100 is another page. Read the setting with `get_column_template` before raising it. Commenters are the warmest and say the most, so favour posts with comments. Set the expectation up front: 3 posts typically give 50 to 90 people before filtering.
 
 Real usage depends on your use case and settings, so always check the final cost estimate before you run.
 

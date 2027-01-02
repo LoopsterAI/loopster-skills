@@ -4,7 +4,7 @@ description: Read a Loopster error and decide what to do next, for the Loopster 
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.70"
+  version: "0.80.72"
 ---
 
 # Read a Loopster error
@@ -46,6 +46,9 @@ Exit 7 has several causes: read the code before you answer. `loopster schema` li
 | `cost_cap_unpriced_columns`, `cost_cap_unpriced_steps` | A column or a step has no up-front price. Ask; send `allowUnpriced` or `--allow-unpriced` only when the user says so. |
 | `approval_required` | The command waits for the user's yes to the price or the change in the message (a run, an insert or an edit on an Auto-run table, Auto-run work on every later row, a monitor's monthly limit, a schedule's firing, a Function's steps). Its hint says "Ask the user. After their yes, run again with …" and `details.next` names the flag. Ask in the chat; run it again with that flag only after their yes, never on your own (house rules, section 4d). |
 | `confirmation_required` | A delete, a rotation or another change waits for `--yes`. Ask; pass `--yes` only after the user's yes to that exact action. Two answers from the API are different. `details.needs: ["confirmSends"]` means the run would send to more than one record: ask the user whether it may send, then run again with the same `--max-cost` and the flag `details.next` names. `details.needs: ["pausedRuns"]` means the item has Paused runs: `--yes` will not help and nothing changed. Ask the user, stop those runs, then run the same command again. |
+| `confirm_required` | An ad sync call that uploads people, may charge or deletes was sent without `confirm: true`. Show the user the preview's count and price, and send it only after their yes. |
+| `consent_not_confirmed`, `terms_required` | Starting an ad sync needs the user's own word: `statement` or `terms` holds each sentence. Show it word for word; send `consent` or `acceptTerms` (`--consent`, `--accept-terms`) only for what they accept. |
+| `removal_held` | Most of an audience left the ad sync's view, so nobody was removed. Tell the user how many would leave each audience in `destinations`. Name them in `confirmRemoval` (`--confirm-removal`) only if the user wants all of them removed; otherwise the view needs a fix. |
 | `not_confirmed` | Someone said no at the terminal; nothing ran or changed. Stop, and never run it again with the flag unless the user asks in the chat. |
 | `no_estimate` | There is no up-front price, so nothing started. On a command that takes `--max-cost`: ask, and pass `--max-cost` with `--allow-unpriced` only if the user agreed to a run with no up-front price. On a schedule or another command, no flag can approve it: tell the user. |
 | `insufficient_balance` | The wallet cannot cover it. The user tops up; nothing was charged on that call. |

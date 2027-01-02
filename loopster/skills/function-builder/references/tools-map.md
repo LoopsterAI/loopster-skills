@@ -129,6 +129,28 @@ Real usage depends on your use case and settings, so always check the final cost
 | `create_schedule`, `update_schedule`, `list_schedules`, `delete_schedule` | Run columns on a schedule, including a `run-function` column. `create_schedule` needs a `time`; with no `cells` it runs only empty cells (`cells: "all"` re-runs every cell). Create with `paused: true` | Every firing spends | `loopster schedules create` (saved paused; `cells` goes in `--data`), `loopster schedules update`, `loopster schedules list`, `loopster schedules delete` (asks first). `update_schedule` with `paused` is `loopster schedules pause` or `loopster schedules resume` (inferred) |
 | `create_webhook`, `test_webhook`, `list_webhooks`, `list_webhook_deliveries`, `delete_webhook` | Get a signed `run.settled` message when a run finishes | No | `loopster webhooks create`, `loopster webhooks test`, `loopster webhooks list`, `loopster webhooks deliveries`, `loopster webhooks delete` (asks first) |
 
+## Ads
+
+| Tool | Does | Spends | Command line |
+|---|---|---|---|
+| `list_ad_accounts`, `list_ad_account_options` | The ad platforms connected in the app, and one connection's ad accounts. Connecting one is done in the app | No | `loopster ads accounts list`, `loopster ads accounts options` |
+| `list_ad_syncs`, `get_ad_sync`, `list_ad_sync_runs`, `get_ad_sync_audiences` | The ad syncs, one sync, its run history, and its audiences as the platforms report them | No | `loopster ads syncs list`, `loopster ads syncs get`, `loopster ads syncs runs`, `loopster ads syncs audiences` |
+| `create_ad_sync`, `update_ad_sync`, `pause_ad_sync` | A draft from a table view; its settings; stop its runs. None of them sends anyone or charges | No | `loopster ads syncs create`, `loopster ads syncs update`, `loopster ads syncs pause` |
+| `preview_ad_sync` | How many people each platform would get, the price, and the statements the user must accept. Always before a start | No | `loopster ads syncs preview` |
+| `start_ad_sync`, `sync_ad_sync_now`, `resume_ad_sync` | Uploads people to the ad platforms, which cannot be taken back here. An Always on sync goes on charging for people added later | Best and Good matching charge for each person found: ask first (house rules, section 6) | `loopster ads syncs start`, `loopster ads syncs sync-now`, `loopster ads syncs resume` (each asks first; a script needs `--yes`, and `--max-cost` above $0) |
+| `test_ad_sync_matching` | Tries matching on up to 10 people of a draft; sends nobody | Best and Good charge for each person found: ask first | `loopster ads syncs test` (asks first) |
+| `delete_ad_sync` | Deletes a sync and its run history for good; the audiences stay on the platforms | No, but ask first | `loopster ads syncs delete` (asks first) |
+| `list_ads_blocklist` | The emails and phone numbers no ad sync sends to an ad platform | No | `loopster ads blocklist list` |
+| `add_ads_blocklist_entries` | Adds to it. Started ad syncs then run within minutes to take those people out of their audiences | The run of a sync with matching on can: ask first (house rules, section 6) | `loopster ads blocklist add` (asks first) |
+| `remove_ads_blocklist_entries` | Takes entries off it: the next run of an ad sync may send those people again, so ask first | No | `loopster ads blocklist remove` (asks first) |
+| `get_ads_performance`, `list_ads_campaign_ads`, `get_ads_ad_breakdown` | Ads reporting: campaigns with spend, impressions, clicks and leads; one campaign's ads; who saw one ad | No | `loopster ads reporting performance`, `loopster ads reporting campaign-ads`, `loopster ads reporting ad-breakdown` |
+| `get_ads_audience`, `list_ads_top_companies` | Who LinkedIn ads reached, and the companies that engaged with them. Can take minutes; ask again while `pendingCampaignIds` is not empty | No | `loopster ads reporting audience`, `loopster ads reporting top-companies` |
+| `list_ads_signals` | The tables that get new people every day from LinkedIn ads | No | `loopster ads reporting signals list` |
+| `add_ads_signal` | Makes a table made from LinkedIn ads add people every day, or resumes it. Price it first with `dryRun: true` | Every later day: paid columns while Auto-run is on, Records on the free plan. Ask first | `loopster ads reporting signals add` (priced per person and per daily run; needs `--allow-autoplay`) |
+| `pause_ads_signal`, `delete_ads_signal` | Stop the daily runs; the table and its people stay, and a run already going finishes | No | `loopster ads reporting signals pause`, `loopster ads reporting signals delete` (asks first) |
+
+Real usage depends on your use case and settings, so always check the final cost estimate before you run.
+
 ## Signals
 
 | Tool | Does | Spends | Command line |

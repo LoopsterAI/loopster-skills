@@ -4,7 +4,7 @@ description: Find duplicate contacts or companies in a list or Loopster table an
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.70"
+  version: "0.80.72"
 ---
 
 # Dedupe plan

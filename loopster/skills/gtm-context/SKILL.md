@@ -4,7 +4,7 @@ description: Set up the go-to-market context every Loopster play reads, in about
 license: MIT
 metadata:
   author: Loopster
-  version: "0.80.70"
+  version: "0.80.72"
 ---
 
 # GTM context
